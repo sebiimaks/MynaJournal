@@ -72,6 +72,7 @@ ratatui = { version = "0.30.2", features = ["all-widgets", "serde", "unstable-re
 arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"]}
 age = { version = "0.12.1", default-features = false, features = ["armor"] }
 zeroize = "1.8"
+zip = { version = "9.9", default-features = false }
 
 [patch.crates-io]
 # Keep SQLx 0.8's MSRV while using the patched SQLite runtime; see vendor/sqlx-sqlite/MYNA-PATCH.md.

@@ -55,6 +55,9 @@ licences in `vendor/sqlx-sqlite`, with a dependency-only compatibility patch
 described in that directory's `MYNA-PATCH.md`.
 The 29 November update reviews patched libz-sys, URL, rustix and form_urlencoded
 archives, including bundled zlib 1.4 and Rustix's copied libc attribution.
+The Day One export update adds reviewed archives for `zip`, `typed-path`,
+`crc32fast`, and `constant_time_eq`, with ZIP compression and encryption features
+disabled. Their original notices and published source revisions are retained.
 Declared licence metadata
 is preserved verbatim. Selected licences additionally account for bundled code
 and data; see `REVIEW.md` for the `finl_unicode` metadata mismatch and provenance

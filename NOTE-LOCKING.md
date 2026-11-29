@@ -70,8 +70,11 @@ for protected notes because their temporary files, backups, and swap files may
 contain plaintext.
 
 Exporting one protected note's body requires unlocking and confirming plaintext
-export. Multi-note and CLI transfer exports retain ciphertext and do not require
-passwords. Transfers between all four backends preserve protection. Private
+export. Multi-note **MynaJournal JSON** and CLI transfer exports retain ciphertext
+and do not require passwords. **Day One JSON/ZIP** exports require every selected
+protected note to be unlocked and explicit plaintext confirmation; their output
+is not encrypted. If a selected note relocks before export, no file is written.
+Transfers between all four backends preserve protection. Private
 metadata from the original file format travels inside the encrypted payload;
 it is restored when protection is removed in that same backend. Other backends
 restore the common title/date/body/tags/priority/mood/prompt fields.

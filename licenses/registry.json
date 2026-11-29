@@ -1769,6 +1769,57 @@
       "vcs_commit": "4432bcc0b2b721865740517e609e166e01726ccc"
     },
     {
+      "name": "constant_time_eq",
+      "version": "0.6.2",
+      "checksum": "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "selected_license": "MIT-0",
+      "repository": "https://codeberg.org/cesarb/constant_time_eq",
+      "authors": [
+        "Cesar Eduardo Barros <cesarb@cesarb.eti.br>"
+      ],
+      "notices": [
+        {
+          "label": "LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "source": {
+            "crate": "constant_time_eq",
+            "version": "0.6.2",
+            "path": "LICENSE-APACHE"
+          }
+        },
+        {
+          "label": "LICENSE-CC0",
+          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+          "source": {
+            "crate": "constant_time_eq",
+            "version": "0.6.2",
+            "path": "LICENSE-CC0"
+          }
+        },
+        {
+          "label": "LICENSE-MIT0",
+          "sha256": "9a3aeb3f63659c4c6302d315e1d98784d1e8559858a47ff9562e091bb922d28d",
+          "source": {
+            "crate": "constant_time_eq",
+            "version": "0.6.2",
+            "path": "LICENSE-MIT0"
+          }
+        },
+        {
+          "label": "README — licence grant and inspiration attribution",
+          "sha256": "774db79f21a40257022943fb9d4631597b73068768dd39033fb882f3ab160ece",
+          "source": {
+            "crate": "constant_time_eq",
+            "version": "0.6.2",
+            "path": "README"
+          }
+        }
+      ],
+      "vcs_commit": "7ef12b714453a666eefa98dd6bdbf44a2731d975"
+    },
+    {
       "name": "convert_case",
       "version": "0.10.0",
       "checksum": "633458d4ef8c78b72454de2d54fd6ab2e60f9e02be22f3c6104cdc8a4e0fceb9",
@@ -2013,6 +2064,49 @@
         }
       ],
       "vcs_commit": "ed4ad631f22b05055c21a3a4127eb7cf6d75bb62"
+    },
+    {
+      "name": "crc32fast",
+      "version": "1.5.0",
+      "checksum": "9481c1c90cbf2ac953f07c8d4a58aa3945c425b7185c9154d67a65e4230da511",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "license": "MIT OR Apache-2.0",
+      "selected_license": "MIT",
+      "repository": "https://github.com/srijs/rust-crc32fast",
+      "authors": [
+        "Sam Rijs <srijs@airpost.net>",
+        "Alex Crichton <alex@alexcrichton.com>"
+      ],
+      "notices": [
+        {
+          "label": "LICENSE-APACHE",
+          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+          "source": {
+            "crate": "crc32fast",
+            "version": "1.5.0",
+            "path": "LICENSE-APACHE"
+          }
+        },
+        {
+          "label": "LICENSE-MIT",
+          "sha256": "61d383b05b87d78f94d2937e2580cce47226d17823c0430fbcad09596537efcf",
+          "source": {
+            "crate": "crc32fast",
+            "version": "1.5.0",
+            "path": "LICENSE-MIT"
+          }
+        },
+        {
+          "label": "src/specialized/pclmulqdq.rs — algorithm source-header attribution",
+          "sha256": "ec6c3612128143bc253482cb81da22965dec80cafa3cee45c4aabe75e8eab2ae",
+          "source": {
+            "crate": "crc32fast",
+            "version": "1.5.0",
+            "path": "src/specialized/pclmulqdq.rs"
+          }
+        }
+      ],
+      "vcs_commit": "dbf4f76cd71cdcc57d9164cbd46890d53ce0423c"
     },
     {
       "name": "critical-section",
@@ -12986,6 +13080,39 @@
       "vcs_commit": "d3ab3e642736d87f3fa8b1e6c8f13a93fcfb72e1"
     },
     {
+      "name": "typed-path",
+      "version": "0.13.0",
+      "checksum": "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "license": "MIT OR Apache-2.0",
+      "selected_license": "MIT",
+      "repository": "https://github.com/chipsenkbeil/typed-path",
+      "authors": [
+        "Chip Senkbeil <chip@senkbeil.org>"
+      ],
+      "notices": [
+        {
+          "label": "LICENSE-APACHE",
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "source": {
+            "crate": "typed-path",
+            "version": "0.13.0",
+            "path": "LICENSE-APACHE"
+          }
+        },
+        {
+          "label": "LICENSE-MIT",
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "source": {
+            "crate": "typed-path",
+            "version": "0.13.0",
+            "path": "LICENSE-MIT"
+          }
+        }
+      ],
+      "vcs_commit": "93554f5a6a79a5d98c446fff724967f83cd72b91"
+    },
+    {
       "name": "typenum",
       "version": "1.20.1",
       "checksum": "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20",
@@ -16276,6 +16403,33 @@
         }
       ],
       "vcs_commit": "898d79c69f37da7b45a15a5714663c9b59b3d928"
+    },
+    {
+      "name": "zip",
+      "version": "9.9.0",
+      "checksum": "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "license": "MIT",
+      "selected_license": "MIT",
+      "repository": "https://github.com/zip-rs/zip2",
+      "authors": [
+        "Mathijs van de Nes <git@mathijs.vd-nes.nl>",
+        "Marli Frost <marli@frost.red>",
+        "Ryan Levick <ryan.levick@gmail.com>",
+        "Chris Hennick <hennickc@amazon.com>"
+      ],
+      "notices": [
+        {
+          "label": "LICENSE",
+          "sha256": "58545fed1565e42d687aecec6897d35c6d37ccb71479a137c0deb2203e125c79",
+          "source": {
+            "crate": "zip",
+            "version": "9.9.0",
+            "path": "LICENSE"
+          }
+        }
+      ],
+      "vcs_commit": "14ded2960736eac53da02675114679892cf686b3"
     },
     {
       "name": "zmij",

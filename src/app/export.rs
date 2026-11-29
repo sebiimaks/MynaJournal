@@ -10,6 +10,8 @@ use backend::DataProvider;
 use super::{App, state::AppState};
 use crate::settings::{BackendType, Settings, settings_default_dir_path};
 
+mod day_one;
+
 #[derive(Clone, Debug)]
 pub(crate) struct ExportTarget {
     path: PathBuf,

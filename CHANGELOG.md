@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+- Add local Day One JSON and ZIP exports for one entry or a selection, preserving titles, dates, text, tags, and readable mood, priority and prompt metadata
+- Place exported prompts above the entry body and add `prompt` and `mood:low` / `mood:average` / `mood:high` tags
+- Add format selection to the export dialog, with explicit plaintext consent for protected entries and atomic, private destination writes
+
 ## 0.24.4 - 2026-11-29
 
 - Make Ctrl-O Hide details available in every journal, including unencrypted journals, while preserving individual entry password controls

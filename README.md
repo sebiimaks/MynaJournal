@@ -231,7 +231,7 @@ entry-list action is involved. In insertion mode, letters are ordinary text.
 | Sort options | `o` |
 | Entry security | `L` |
 | Lock all open protected notes | `Ctrl-L` (also works while editing or in a popup) |
-| Export this entry's body | `>` |
+| Export this entry (body text or Day One) | `>` |
 | Select multiple entries | `v`, then `Space` to select; `>` exports the selection |
 | Reload storage after external changes | `Ctrl-R` in normal mode |
 | Toggle the full-screen pane | `Ctrl-F` in normal mode |
@@ -283,6 +283,38 @@ Existing export files require confirmation before replacement. Export cannot
 overwrite the active journal store, configuration, themes, or saved state.
 An existing directory, or a path ending in `/`, receives a filename based on the
 entry title; other paths specify the output file.
+
+To export to **Day One or BlueCircle**, press `>` on an entry, or press `v`, select
+entries with `Space` (`a` selects all), then press `>`. In the export dialog,
+press `Tab` to choose **Day One ZIP**, set the destination, and press `Enter`. In Day One,
+choose its JSON ZIP import option and select that file. **Day One JSON** produces
+the same data without a ZIP wrapper for importers that accept a JSON file.
+Suggested filenames follow the chosen format. A manually entered filename is
+kept, and the dialog requires `.zip` or `.json` to match the selected format.
+The format follows [Day One's published example](https://dayoneapp.com/guides/import-export/importing-data-from-json-files/).
+In BlueCircle, choose **File → Import from Day One…** and select the ZIP or JSON
+file. The ZIP contains `Journal.json`, so the default imported journal is named
+**Journal**; choose an existing destination journal in the import dialog if preferred.
+
+Titles become Markdown headings; a saved journal prompt appears as a labelled
+quote below the title and above the original body, with a `prompt` tag added.
+Entry dates and existing tags are included. Mood adds `mood:low`, `mood:average`
+or `mood:high`; priority adds `MynaJournal priority: …`. Dates use UTC with
+second precision. MynaJournal does not store an original timezone or
+modification timestamp, so the export uses UTC and the
+entry date for both timestamps. External attachments are not copied.
+
+Day One exports are **unencrypted**, including ZIP files. Unlock all selected
+protected entries first; exporting their readable contents requires confirmation.
+If any selected entry is still locked, nothing is exported.
+For several individually protected entries, temporarily disable **Config →
+Security → Lock when leaving note**, unlock them, and export. Restore that
+setting afterward and press `Ctrl-L` to relock the notes.
+
+These exports are for transfer, rather than a complete MynaJournal backup.
+Each export generates new entry identifiers, so importing overlapping exports
+may create duplicates.
+Exporting is entirely local and does not connect to Day One or upload entries.
 
 Imports validate the whole batch before saving. JSON and SQLite commit the batch
 atomically. File and VJOURNAL stores roll back ordinary publication failures;

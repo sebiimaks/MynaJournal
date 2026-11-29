@@ -6,7 +6,7 @@ use self::{
     editor::{Editor, EditorMode},
     entries_list::EntriesList,
     entry_popup::{EntryPopup, EntryPopupInputReturn},
-    export_popup::ExportPopup,
+    export_popup::{ExportFormat, ExportPopup},
     filter_popup::FilterPopup,
     footer::{get_footer_height, render_footer},
     fuzz_find::FuzzFindPopup,
@@ -505,8 +505,9 @@ impl UIComponents<'_> {
                             PopupReturn::Cancel => {
                                 self.popup_stack.pop().expect("popup stack isn't empty");
                             }
-                            PopupReturn::Apply((target, entry_id)) => {
-                                self.handle_export_popup_return(target, entry_id, app).await;
+                            PopupReturn::Apply((target, entry_id, format)) => {
+                                self.handle_export_popup_return(target, entry_id, format, app)
+                                    .await;
                             }
                         };
                     }
@@ -559,17 +560,22 @@ impl UIComponents<'_> {
         &mut self,
         target: super::export::ExportTarget,
         entry_id: Option<u32>,
+        format: ExportFormat,
         app: &mut App<D>,
     ) {
         let path = target.path().to_path_buf();
-        let (result, confirmation_msg) = if let Some(entry_id) = entry_id {
+        let (result, confirmation_msg) = if format != ExportFormat::Default {
+            let result = app.export_day_one(target, entry_id, format == ExportFormat::DayOneZip);
+            let msg = format!("Entries exported to file {}", path.display());
+            (result, msg)
+        } else if let Some(entry_id) = entry_id {
             let result = app.export_entry_content(entry_id, target).await;
-            let msg = format!("Journal content exported to file {}", path.display());
+            let msg = format!("Entry content exported to file {}", path.display());
 
             (result, msg)
         } else {
             let result = app.export_entries(target).await;
-            let msg = format!("Journal(s)  exported to file {}", path.display());
+            let msg = format!("Entries exported to file {}", path.display());
 
             (result, msg)
         };
@@ -583,7 +589,7 @@ impl UIComponents<'_> {
                 }
             }
             Err(err) => {
-                self.show_err_msg(format!("Error while exporting journal(s). Err: {err}",));
+                self.show_err_msg(format!("Error while exporting entries. Err: {err}"));
             }
         };
     }

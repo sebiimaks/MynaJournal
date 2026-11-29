@@ -224,3 +224,27 @@ contrib examples (dotzlib/minizip). The macOS release's `LIBZ_SYS_STATIC=1`
 uses the conventional bundled source; builds that find a system zlib use that
 platform library instead. The existing complete zlib notice retains its
 1995–2026 copyright, and the Rust/toolchain runtime snapshot remains unchanged.
+
+## Day One export dependencies — 29 November 2026
+
+The ZIP export adds four exact registry packages: `zip` 9.9.0,
+`constant_time_eq` 0.6.2, `crc32fast` 1.5.0, and `typed-path` 0.13.0.
+All four published archives were verified against their Cargo.lock SHA-256
+before reviewing their manifests, source headers, licence files and README
+attributions. Existing dependency versions and runtime notices are unchanged.
+
+The selected licences are MIT for `zip`, `crc32fast` and `typed-path`, and
+MIT-0 for `constant_time_eq`; all published alternative licence texts are
+retained as well. The constant-time comparison README's inspiration statement
+and the CRC implementation's algorithm source-header citation are preserved.
+`typed-path` publishes an MIT grant without a copyright-holder line; its text
+is retained unchanged, and the archive's author metadata is recorded separately.
+
+The `zip` dependency disables default features and writes stored ZIP entries.
+It introduces no compression, ZIP encryption, or native-code dependency.
+Its README mentions separately licensed test data, but those test fixtures are
+absent from the published archive and are not included in MynaJournal. No Day One
+sample contents or third-party converter code are bundled with the application.
+
+The generated distribution notice snapshot and all eleven notice-integrity
+tests pass with these four additions.

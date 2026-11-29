@@ -162,9 +162,10 @@ impl UICommand {
                 CommandInfo::new("Discard changes", "Discard changes on journal content")
             }
             UICommand::ReloadAll => CommandInfo::new("Reload all", "Reload all entries"),
-            UICommand::ExportEntryContent => {
-                CommandInfo::new("Export journal content", "Export current journal content")
-            }
+            UICommand::ExportEntryContent => CommandInfo::new(
+                "Export entry",
+                "Export the current entry as body text or Day One JSON/ZIP",
+            ),
             UICommand::EditInExternalEditor => CommandInfo::new(
                 "Edit in external editor",
                 "Edit current journal content in external editor (The editor can be set in configurations file or via the environment variables VISUAL, EDITOR)",
@@ -199,7 +200,7 @@ impl UICommand {
             ),
             UICommand::MulSelExportEntries => CommandInfo::new(
                 "Export selection",
-                "Export selected journals to a transfer JSON file, which can be imported to other back-end files",
+                "Export selected entries as MynaJournal transfer JSON or Day One JSON/ZIP",
             ),
             UICommand::ShowFilter => {
                 CommandInfo::new("Open filter", "Open filter popup for journals")
