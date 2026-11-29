@@ -284,7 +284,10 @@ impl UICommand {
                     .await;
             }
             if (ui_components.has_popup() || ui_components.concealed_exit.is_some())
-                && *self != UICommand::ToggleDetailsHidden
+                && !matches!(
+                    self,
+                    UICommand::ToggleDetailsHidden | UICommand::LockAllNotes
+                )
             {
                 return Ok(HandleInputReturnType::Handled);
             }

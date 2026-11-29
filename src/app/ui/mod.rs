@@ -351,10 +351,10 @@ impl UIComponents<'_> {
             }
             return Ok(HandleInputReturnType::Handled);
         }
-        if app.journal_is_protected()
-            && self.global_keymaps.iter().any(|keymap| {
-                keymap.key == *input && keymap.command == UICommand::ToggleDetailsHidden
-            })
+        if self
+            .global_keymaps
+            .iter()
+            .any(|keymap| keymap.key == *input && keymap.command == UICommand::ToggleDetailsHidden)
         {
             self.toggle_details_hidden(app);
             return Ok(HandleInputReturnType::Handled);

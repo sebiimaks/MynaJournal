@@ -28,7 +28,6 @@ impl GlobalBindings {
                 UICommand::ShowSecurity | UICommand::LockNote | UICommand::LockAllNotes => {
                     !journal_protected
                 }
-                UICommand::ToggleDetailsHidden => journal_protected,
                 _ => true,
             })
             .for_each(|keymap| {
@@ -92,10 +91,18 @@ mod tests {
         );
         assert!(!map.contains_key(&UICommand::ShowSecurity));
         assert!(!map.contains_key(&UICommand::LockAllNotes));
-        assert!(
-            !GlobalBindings::new(false)
-                .get_bindings_map()
-                .contains_key(&UICommand::ToggleDetailsHidden)
+    }
+
+    #[test]
+    fn unprotected_journal_help_includes_hide_details_and_note_security() {
+        let bindings = GlobalBindings::new(false);
+        let map = bindings.get_bindings_map();
+        assert_eq!(
+            map.get(&UICommand::ToggleDetailsHidden),
+            Some(&vec![Input::new(KeyCode::Char('o'), KeyModifiers::CONTROL)])
         );
+        for command in [UICommand::ShowSecurity, UICommand::LockAllNotes] {
+            assert!(map.contains_key(&command));
+        }
     }
 }

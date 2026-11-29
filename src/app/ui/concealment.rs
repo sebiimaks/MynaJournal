@@ -17,6 +17,7 @@ enum ExitStep {
     DiscardDialog,
     SaveDraft,
     SaveError,
+    SealedDrafts,
 }
 
 pub(super) struct ConcealedExit {
@@ -39,6 +40,10 @@ impl ConcealedExit {
                 "Could not save. Your draft is kept. Reveal details to inspect it, or retry leaving.",
                 MsgBoxActions::Ok,
             ),
+            ExitStep::SealedDrafts => (
+                "Resolve your encrypted drafts before leaving. Press Ctrl-O to show details, then use Entry security (L) to unlock and save or discard them.",
+                MsgBoxActions::Ok,
+            ),
         };
         Self {
             step,
@@ -53,7 +58,7 @@ impl UIComponents<'_> {
     }
 
     pub(super) fn toggle_details_hidden<D: DataProvider>(&mut self, app: &mut App<D>) {
-        if !app.journal_is_protected() || self.privacy_shield {
+        if self.privacy_shield {
             return;
         }
         self.details_hidden = !self.details_hidden;
@@ -110,8 +115,19 @@ impl UIComponents<'_> {
         }
     }
 
-    fn request_concealed_exit(&mut self) -> HandleInputReturnType {
-        if self.has_unsaved() {
+    fn block_exit_for_sealed_drafts<D: DataProvider>(&mut self, app: &App<D>) -> bool {
+        if app.has_sealed_drafts() {
+            self.concealed_exit = Some(ConcealedExit::new(ExitStep::SealedDrafts));
+            true
+        } else {
+            false
+        }
+    }
+
+    fn request_concealed_exit<D: DataProvider>(&mut self, app: &App<D>) -> HandleInputReturnType {
+        if self.block_exit_for_sealed_drafts(app) {
+            HandleInputReturnType::Handled
+        } else if self.has_unsaved() {
             self.concealed_exit = Some(ConcealedExit::new(ExitStep::SaveDraft));
             HandleInputReturnType::Handled
         } else {
@@ -135,9 +151,12 @@ impl UIComponents<'_> {
             let exit = self.concealed_exit.take().expect("exit prompt is present");
             match exit.step {
                 ExitStep::DiscardDialog if result == MsgBoxResult::Yes => {
-                    return Ok(self.request_concealed_exit());
+                    return Ok(self.request_concealed_exit(app));
                 }
                 ExitStep::SaveDraft if matches!(result, MsgBoxResult::Yes | MsgBoxResult::No) => {
+                    if self.block_exit_for_sealed_drafts(app) {
+                        return Ok(HandleInputReturnType::Handled);
+                    }
                     return match UICommand::Quit.continue_executing(self, app, result).await {
                         Ok(result) => Ok(result),
                         Err(_) => {
@@ -152,7 +171,7 @@ impl UIComponents<'_> {
             if self.has_popup() {
                 self.concealed_exit = Some(ConcealedExit::new(ExitStep::DiscardDialog));
             } else {
-                return Ok(self.request_concealed_exit());
+                return Ok(self.request_concealed_exit(app));
             }
         }
         Ok(HandleInputReturnType::Handled)

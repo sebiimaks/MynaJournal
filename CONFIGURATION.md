@@ -3,7 +3,8 @@
 Whole-journal protection is available under **Security → Journal protection** for
 the open journal. Its state comes from the encrypted storage, rather than a
 plain configuration flag. See [Journal locking](JOURNAL-LOCKING.md) for passwords,
-automatic locking on close, and **Hide details: Ctrl-O**.
+automatic locking on close, and **Hide details: Ctrl-O**. Hide details also works
+in unencrypted journals; it changes only the display and requires no setting.
 
 [Back to MynaJournal](README.md)
 

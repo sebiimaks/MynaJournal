@@ -89,23 +89,25 @@ impl EntriesList {
                 // *** Title ***
                 let (mut title, title_truncated) =
                     bounded_preview(&entry.title, width * title_height);
+                let mut title_prefix = String::new();
                 if entry.protection.is_some() {
-                    title.insert_str(
-                        0,
-                        if app.is_locked(entry.id) {
-                            "[Locked] "
-                        } else {
-                            "[Open] "
-                        },
-                    );
+                    title_prefix.push_str(if app.is_locked(entry.id) {
+                        "[Locked] "
+                    } else {
+                        "[Open] "
+                    });
                 }
 
                 if highlight_selected {
-                    title.insert_str(0, "* ");
+                    title_prefix.insert_str(0, "* ");
                 }
+                title.insert_str(0, &title_prefix);
 
                 // Text wrapping
-                let title_lines = preview_lines(&title, width, title_height, title_truncated);
+                let mut title_lines = preview_lines(&title, width, title_height, title_truncated);
+                if let Some(mask) = self.text_mask {
+                    mask_title_lines(&mut title_lines, &title_prefix, mask, entry.id);
+                }
 
                 // tilte lines
                 lines_count += title_lines.len();
@@ -117,15 +119,8 @@ impl EntriesList {
                 };
 
                 let mut spans: Vec<Line> = title_lines
-                    .iter()
-                    .enumerate()
-                    .map(|(index, line)| {
-                        let text = self.text_mask.map_or_else(
-                            || line.to_string(),
-                            |mask| mask.scramble(line, (u64::from(entry.id) << 32) | index as u64),
-                        );
-                        Line::from(Span::styled(text, title_style))
-                    })
+                    .into_iter()
+                    .map(|line| Line::from(Span::styled(line, title_style)))
                     .collect();
 
                 // *** Date & Priority ***
@@ -454,6 +449,33 @@ fn preview_lines(text: &str, width: usize, height: usize, already_truncated: boo
     lines
 }
 
+fn mask_title_lines(lines: &mut [String], public_prefix: &str, mask: TextMask, entry_id: u32) {
+    // Wrapping may split a status label and omit spaces between its fragments.
+    let mut prefix_chars = public_prefix.chars().filter(|c| !c.is_whitespace());
+    let mut next_prefix = prefix_chars.next();
+    for (index, line) in lines.iter_mut().enumerate() {
+        let mut prefix_end = 0;
+        for (offset, character) in line.char_indices() {
+            let Some(expected) = next_prefix else {
+                break;
+            };
+            if !character.is_whitespace() {
+                if character != expected {
+                    next_prefix = None;
+                    break;
+                }
+                next_prefix = prefix_chars.next();
+            }
+            prefix_end = offset + character.len_utf8();
+        }
+        let scrambled = mask.scramble(
+            &line[prefix_end..],
+            (u64::from(entry_id) << 32) | index as u64,
+        );
+        line.replace_range(prefix_end.., &scrambled);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -473,6 +495,123 @@ mod tests {
             Vec::new(),
             None,
         )
+    }
+
+    #[test]
+    fn hidden_titles_preserve_wrapped_status_prefixes_and_original_line_geometry() {
+        let mask = TextMask::new();
+        for prefix in ["", "* ", "[Locked] ", "[Open] ", "* [Locked] ", "* [Open] "] {
+            for width in 1..=40 {
+                let mut lines = preview_lines(
+                    &format!("{prefix}[Locked] private 家族 e\u{301}!"),
+                    width,
+                    100,
+                    false,
+                );
+                let before = lines.clone();
+                mask_title_lines(&mut lines, prefix, mask, 7);
+                let compact: String = lines
+                    .concat()
+                    .chars()
+                    .filter(|c| !c.is_whitespace())
+                    .collect();
+                let public: String = prefix.chars().filter(|c| !c.is_whitespace()).collect();
+                let private = compact
+                    .strip_prefix(&public)
+                    .expect("status remains readable");
+                assert!(!private.contains("Locked"));
+                assert!(!private.contains("private"));
+                assert!(!private.contains("家族"));
+                assert_eq!(lines.len(), before.len());
+                for (hidden, visible) in lines.iter().zip(before) {
+                    assert_eq!(hidden.width(), visible.width());
+                    assert_eq!(
+                        hidden
+                            .chars()
+                            .filter(|c| c.is_whitespace())
+                            .collect::<String>(),
+                        visible
+                            .chars()
+                            .filter(|c| c.is_whitespace())
+                            .collect::<String>()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn user_supplied_status_words_are_hidden_even_when_title_is_truncated() {
+        for prefix in ["", "* ", "[Locked] "] {
+            for width in 1..=24 {
+                for height in 1..=4 {
+                    let mut lines = preview_lines(
+                        &format!("{prefix}[Locked] [Open] private title"),
+                        width,
+                        height,
+                        false,
+                    );
+                    let before = lines.clone();
+                    mask_title_lines(&mut lines, prefix, TextMask::new(), 7);
+                    assert_eq!(lines.len(), before.len());
+                    for (hidden, visible) in lines.iter().zip(before) {
+                        assert_eq!(hidden.width(), visible.width());
+                        assert_eq!(hidden.ends_with('…'), visible.ends_with('…'));
+                    }
+                    let compact: String = lines
+                        .concat()
+                        .chars()
+                        .filter(|c| !c.is_whitespace())
+                        .collect();
+                    assert!(
+                        compact.matches("Locked").count() <= usize::from(prefix == "[Locked] ")
+                    );
+                    assert!(!compact.contains("Open"));
+                    assert!(!compact.contains("private"));
+                }
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn hidden_entry_list_keeps_locked_and_open_note_indicators_readable() {
+        let mut app = create_default_app();
+        app.load_entries().await.unwrap();
+        app.entries
+            .iter_mut()
+            .find(|entry| entry.id == 0)
+            .unwrap()
+            .title = "[Locked] private title".into();
+        app.protect_note(0, "test password".to_owned().into(), "Private body".into())
+            .await
+            .unwrap();
+        let mut list = EntriesList::new();
+        list.set_text_mask(Some(TextMask::new()));
+        list.state.select(Some(0));
+        for label in ["[Locked]", "[Open]"] {
+            if label == "[Open]" {
+                app.unlock_note(0, "test password".to_owned().into())
+                    .await
+                    .unwrap();
+            }
+            let mut terminal = Terminal::new(TestBackend::new(60, 20)).unwrap();
+            terminal
+                .draw(|frame| list.render_list(frame, &app, frame.area(), &Styles::default()))
+                .unwrap();
+            let screen: String = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|cell| cell.symbol())
+                .collect();
+            assert!(screen.contains(label));
+            assert_eq!(screen.matches(label).count(), 1);
+            assert!(!screen.contains("private title"));
+            if label == "[Open]" {
+                assert!(!screen.contains("[Locked]"));
+            }
+        }
     }
 
     #[test]

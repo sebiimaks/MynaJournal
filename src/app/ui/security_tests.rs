@@ -385,17 +385,143 @@ async fn idle_lock_seals_unsaved_text_and_requires_explicit_resolution_before_ex
 }
 
 #[tokio::test]
+async fn concealed_quit_preserves_encrypted_drafts_in_current_and_background_notes() {
+    for (current_id, dirty, popup) in [
+        (0, false, false),
+        (1, false, false),
+        (1, true, false),
+        (1, true, true),
+    ] {
+        let (mut app, mut ui) = setup().await;
+        app.unlock_note(0, password()).await.unwrap();
+        app.seal_draft_and_lock(0, "PRIVATE_SEALED_DRAFT".into(), None)
+            .await
+            .unwrap();
+        ui.set_current_entry(Some(current_id), &mut app);
+        if dirty {
+            ui.editor.set_entry_content("PRIVATE_PLAIN_DRAFT", &app);
+        }
+        if popup {
+            ui.show_err_msg("PRIVATE_POPUP".into());
+        }
+        ui.toggle_details_hidden(&mut app);
+        assert_eq!(
+            UICommand::Quit.execute(&mut ui, &mut app).await.unwrap(),
+            HandleInputReturnType::Handled
+        );
+        if popup {
+            assert_eq!(
+                ui.handle_input(&key(KeyCode::Char('y')), &mut app)
+                    .await
+                    .unwrap(),
+                HandleInputReturnType::Handled
+            );
+        }
+        let hidden = screen(&mut ui, &app);
+        assert!(hidden.contains("encrypted drafts"));
+        assert!(!hidden.contains("PRIVATE"));
+        assert!(ui.is_details_hidden());
+        assert_eq!(ui.has_unsaved(), dirty);
+        assert_eq!(ui.has_popup(), popup);
+        assert!(app.has_sealed_draft(0));
+        let draft = app.unlock_note(0, password()).await.unwrap().unwrap();
+        assert_eq!(draft.content, "PRIVATE_SEALED_DRAFT");
+    }
+}
+
+#[tokio::test]
+async fn idle_lock_during_concealed_quit_cannot_discard_or_save_a_sealed_draft() {
+    for answer in ['y', 'n'] {
+        let (mut app, mut ui) = setup().await;
+        app.unlock_note(0, password()).await.unwrap();
+        ui.set_current_entry(Some(0), &mut app);
+        ui.editor.set_entry_content("PRIVATE_UNFINISHED_BODY", &app);
+        ui.toggle_details_hidden(&mut app);
+        ui.handle_input(&key(KeyCode::Char('q')), &mut app)
+            .await
+            .unwrap();
+        assert!(screen(&mut ui, &app).contains("Save the current entry"));
+        ui.hide_for_auto_lock();
+        ui.auto_lock(&mut app).await.unwrap();
+        assert!(app.has_sealed_draft(0));
+        assert!(ui.is_details_hidden());
+        assert_eq!(
+            ui.handle_input(&key(KeyCode::Char(answer)), &mut app)
+                .await
+                .unwrap(),
+            HandleInputReturnType::Handled
+        );
+        let hidden = screen(&mut ui, &app);
+        assert!(hidden.contains("encrypted drafts"));
+        assert!(!hidden.contains("PRIVATE_UNFINISHED_BODY"));
+        assert!(app.current_is_locked());
+        let draft = app.unlock_note(0, password()).await.unwrap().unwrap();
+        assert_eq!(draft.content, "PRIVATE_UNFINISHED_BODY");
+        assert_eq!(app.get_current_entry().unwrap().content, "Private body");
+    }
+}
+
+#[tokio::test]
+async fn lock_all_works_from_hidden_popup_and_retains_drafts_until_password_unlock() {
+    let (mut app, mut ui) = setup().await;
+    app.unlock_note(0, password()).await.unwrap();
+    ui.set_current_entry(Some(0), &mut app);
+    ui.editor.set_entry_content("PRIVATE_UNFINISHED_BODY", &app);
+    UICommand::EditCurrentEntry
+        .execute(&mut ui, &mut app)
+        .await
+        .unwrap();
+    ui.toggle_details_hidden(&mut app);
+    ui.handle_input(
+        &Input::new(KeyCode::Char('l'), KeyModifiers::CONTROL),
+        &mut app,
+    )
+    .await
+    .unwrap();
+    assert!(ui.take_lock_all_request());
+    ui.hide_for_auto_lock();
+    ui.auto_lock(&mut app).await.unwrap();
+    assert!(app.has_sealed_draft(0));
+    assert!(app.current_is_locked());
+    assert!(ui.is_details_hidden());
+    assert!(!screen(&mut ui, &app).contains("PRIVATE_UNFINISHED_BODY"));
+    ui.handle_input(&key(KeyCode::Enter), &mut app)
+        .await
+        .unwrap();
+    assert!(screen(&mut ui, &app).contains("Dialog hidden"));
+    ui.handle_input(
+        &Input::new(KeyCode::Char('o'), KeyModifiers::CONTROL),
+        &mut app,
+    )
+    .await
+    .unwrap();
+    assert!(app.current_is_locked());
+    submit_password(&mut ui, &mut app).await;
+    assert_eq!(ui.editor.get_content(), "PRIVATE_UNFINISHED_BODY");
+    assert!(!app.has_sealed_drafts());
+}
+
+#[tokio::test]
 async fn failed_idle_lock_hides_and_retains_draft_until_password_is_verified() {
     let (mut app, mut ui) = setup().await;
     app.unlock_note(0, password()).await.unwrap();
     ui.editor.set_current_entry(Some(0), &app);
     let oversized = "s".repeat(MAX_PAYLOAD_BYTES + 1);
     ui.editor.set_entry_content(&oversized, &app);
+    ui.toggle_details_hidden(&mut app);
     ui.hide_for_auto_lock();
     let error = ui.auto_lock(&mut app).await.unwrap_err();
     ui.recover_failed_auto_lock(&mut app, &error).unwrap();
     assert!(ui.is_privacy_shielded());
     assert!(screen(&mut ui, &app).contains("Could not seal"));
+    ui.handle_input(
+        &Input::new(KeyCode::Char('o'), KeyModifiers::CONTROL),
+        &mut app,
+    )
+    .await
+    .unwrap();
+    assert!(ui.is_privacy_shielded());
+    assert!(ui.is_details_hidden());
     ui.handle_input(
         &Input::new(KeyCode::Char('l'), KeyModifiers::CONTROL),
         &mut app,
@@ -423,6 +549,7 @@ async fn failed_idle_lock_hides_and_retains_draft_until_password_is_verified() {
     assert!(ui.is_privacy_shielded());
     submit_password(&mut ui, &mut app).await;
     assert!(!ui.is_privacy_shielded());
+    assert!(ui.is_details_hidden());
     assert!(ui.has_unsaved());
     assert_eq!(ui.editor.get_content(), oversized);
     assert_eq!(app.get_current_entry().unwrap().content, "Private body");

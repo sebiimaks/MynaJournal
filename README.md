@@ -31,7 +31,7 @@ base, rather than a claim about every future upstream version:
 | Configuration | An in-app `!` panel for settings, storage paths, editor preferences, security, themes and layout. |
 | Themes | A named theme list with activation, editing and creation. Only Tui (default) is bundled. |
 | Storage | A fourth backend: one plain-text or Markdown file per entry, with YAML metadata and date/time filenames. JSON, SQLite and VJOURNAL remain available. |
-| Privacy | Password protection for individual entries or whole journals across all four backends. Whole-journal protection encrypts titles and dates too, locks on close, and provides Ctrl-O to hide details while open. |
+| Privacy | Password protection for individual entries or whole journals across all four backends. Whole-journal protection encrypts titles and dates too and locks on close. Ctrl-O hides details in any open journal. |
 | Entry dialogs | Priority is hidden by default and can be enabled without changing existing values. New titles are blank unless `auto_title` is configured. |
 | Reflection | Optional Low, Average and High mood markers, with a saved random journal prompt shown at the top inside the content pane. |
 | Interface | Clearer footer commands, an Entries heading, and period-separated list dates. |
@@ -354,10 +354,14 @@ encrypted in-memory drafts; unlock them again to save before quitting.
 To protect an entire journal, use **! → Security → Journal protection**. Opening
 it then requires its password, and closing it returns to a **Locked** row in the
 journal selector. All saved entry fields remain encrypted while it is open.
-**Hide details: Ctrl-O** replaces Entry security in protected journals and
-scrambles entry titles, tags and content while keeping dates and times visible.
+
+**Hide details: Ctrl-O** works in every journal, including unencrypted journals.
+It scrambles entry titles, tags and content while keeping dates and times visible.
 You can keep typing with only the current word readable; spaces and punctuation
-hide it again. See [Journal locking](JOURNAL-LOCKING.md).
+hide it again. Press `Ctrl-O` again to reveal details. This only changes the
+display; it does not encrypt entries. Individual entry security remains available
+with `L` in journals without whole-journal protection. See
+[Hide details](JOURNAL-LOCKING.md#hide-details).
 
 Useful terminal commands:
 

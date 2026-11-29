@@ -31,7 +31,8 @@ unsaved edits and encrypted drafts before starting this conversion.
 
 ## Hide details
 
-Inside a protected journal, **Hide details: Ctrl-O** replaces Entry security.
+**Hide details: Ctrl-O** works in all journals, including unencrypted journals.
+In protected journals it replaces Entry security; other journals offer both.
 Press `Ctrl-O` again to reveal the same editor, selection and dialog state.
 The shortcut works in normal, insert and visual modes, multi-selection and popups.
 Hidden views replace word characters in entry titles, tags and content with random
@@ -46,12 +47,15 @@ also conceals the word. Moving onto an existing word alone does not reveal it.
 The original text is used for saving, selection and undo.
 
 Open dialogs are covered and paused until you press `Ctrl-O` to show details.
-This includes plaintext clipboard and export confirmations. Quitting still offers
-generic Save, Discard and Cancel choices.
+This includes clipboard and export confirmation dialogs. Reveal details before
+opening an external editor. Quitting still offers generic Save, Discard and Cancel
+choices; individually encrypted unsaved drafts must be unlocked and saved or
+explicitly discarded through Entry security before leaving.
 
 This is a reversible screen-concealment control; it does not require the password
 to reveal details. Word lengths, punctuation and the word being typed remain
-observable. Close the journal when you need password protection. `Ctrl-H`
+observable. It does not encrypt data or change clipboard and export settings.
+Close a protected journal when you need password protection. `Ctrl-H`
 and Backspace keep their existing navigation and deletion behavior.
 
 ## Storage and privacy

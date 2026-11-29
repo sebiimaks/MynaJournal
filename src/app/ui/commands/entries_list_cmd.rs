@@ -312,6 +312,10 @@ pub async fn edit_in_external_editor<D: DataProvider>(
     app: &mut App<D>,
 ) -> anyhow::Result<()> {
     anyhow::ensure!(
+        !ui_components.is_details_hidden(),
+        "Show details with Ctrl-O before opening an external editor, which displays the original text."
+    );
+    anyhow::ensure!(
         !app.current_is_protected() && !app.journal_is_protected(),
         "External editing is unavailable for protected entries or journals because editors can leave plaintext temporary files. Use the internal editor or explicitly export plaintext."
     );

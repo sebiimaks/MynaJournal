@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+- Make Ctrl-O Hide details available in unencrypted journals, including while editing and in dialogs, while preserving individual entry password controls
+
 ## 0.24.3 - 2026-11-10
 
 - Add Config → Storage → Move journal with verified native copies, encryption-header relocation, conflict checks, and recoverable originals across all four backends
