@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "reviewed": "2026-11-09",
+  "reviewed": "2026-11-29",
   "packages": [
     {
       "name": "aead",
@@ -4052,8 +4052,8 @@
     },
     {
       "name": "form_urlencoded",
-      "version": "1.2.2",
-      "checksum": "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf",
+      "version": "1.2.3",
+      "checksum": "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT OR Apache-2.0",
       "selected_license": "MIT",
@@ -4067,7 +4067,7 @@
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
           "source": {
             "crate": "form_urlencoded",
-            "version": "1.2.2",
+            "version": "1.2.3",
             "path": "LICENSE-APACHE"
           }
         },
@@ -4076,12 +4076,12 @@
           "sha256": "20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e",
           "source": {
             "crate": "form_urlencoded",
-            "version": "1.2.2",
+            "version": "1.2.3",
             "path": "LICENSE-MIT"
           }
         }
       ],
-      "vcs_commit": "91377f48bf35011d042aa5abef9e7f2a0a625aaa"
+      "vcs_commit": "ad1c66cbff6e318393d872641e30589ff9687b9c"
     },
     {
       "name": "futures",
@@ -6225,11 +6225,11 @@
     },
     {
       "name": "libz-sys",
-      "version": "1.1.31",
-      "checksum": "ff20308ecabd635a2dc1dd5834a86c462cca20efba1d5d3ddab1f8aea3455cb2",
+      "version": "1.1.33",
+      "checksum": "fee3f59f4321dab0c78d828942e7aa09d0bd8ad6e78a501977e6bf3d02938045",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT OR Apache-2.0",
-      "selected_license": "MIT",
+      "selected_license": "MIT AND Zlib",
       "repository": "https://github.com/rust-lang/libz-sys",
       "authors": [
         "Alex Crichton <alex@alexcrichton.com>",
@@ -6242,7 +6242,7 @@
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
           "source": {
             "crate": "libz-sys",
-            "version": "1.1.31",
+            "version": "1.1.33",
             "path": "LICENSE-APACHE"
           }
         },
@@ -6251,7 +6251,7 @@
           "sha256": "34c467b6945a22696d060b8fdd2379d464acb3408d4c599d3dc5fe4fa1b4c84f",
           "source": {
             "crate": "libz-sys",
-            "version": "1.1.31",
+            "version": "1.1.33",
             "path": "LICENSE-MIT"
           }
         },
@@ -6260,12 +6260,12 @@
           "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
           "source": {
             "crate": "libz-sys",
-            "version": "1.1.31",
+            "version": "1.1.33",
             "path": "src/zlib/LICENSE"
           }
         }
       ],
-      "vcs_commit": "595fbb7995b2c5e15371963103d33192fd066857"
+      "vcs_commit": "c44b4cb2bbec98ffd87da72e994a692bcd06e5fa"
     },
     {
       "name": "line-clipping",
@@ -10117,8 +10117,8 @@
     },
     {
       "name": "rustix",
-      "version": "1.1.4",
-      "checksum": "b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190",
+      "version": "1.1.6",
+      "checksum": "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
       "selected_license": "MIT",
@@ -10133,7 +10133,7 @@
           "sha256": "377c2e7c53250cc5905c0b0532d35973392af16ffb9596a41d99d202cf3617c9",
           "source": {
             "crate": "rustix",
-            "version": "1.1.4",
+            "version": "1.1.6",
             "path": "COPYRIGHT"
           }
         },
@@ -10142,7 +10142,7 @@
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
           "source": {
             "crate": "rustix",
-            "version": "1.1.4",
+            "version": "1.1.6",
             "path": "LICENSE-APACHE"
           }
         },
@@ -10151,7 +10151,7 @@
           "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
           "source": {
             "crate": "rustix",
-            "version": "1.1.4",
+            "version": "1.1.6",
             "path": "LICENSE-Apache-2.0_WITH_LLVM-exception"
           }
         },
@@ -10160,12 +10160,28 @@
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
           "source": {
             "crate": "rustix",
-            "version": "1.1.4",
+            "version": "1.1.6",
             "path": "LICENSE-MIT"
+          }
+        },
+        {
+          "label": "src/types.rs (copied libc attribution, lines 1-3)",
+          "sha256": "7f5b7da88fddf096ecbfa70d22fe7e0f04d700b86cd8202f347da6d4e9822cdd",
+          "source": {
+            "crate": "rustix",
+            "version": "1.1.6",
+            "path": "src/types.rs"
+          }
+        },
+        {
+          "label": "libc/LICENSE-MIT (copied types.rs at 008f905256d27eb5dd416d0976678ee6c2855554)",
+          "sha256": "123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e",
+          "source": {
+            "url": "https://raw.githubusercontent.com/rust-lang/libc/008f905256d27eb5dd416d0976678ee6c2855554/LICENSE-MIT"
           }
         }
       ],
-      "vcs_commit": "c4caf5caaa7e93828a2e4a4cdba1dd0171e45717"
+      "vcs_commit": "4a563ad698b2c20ff848515821023d2265a788d0"
     },
     {
       "name": "rustversion",
@@ -13569,8 +13585,8 @@
     },
     {
       "name": "url",
-      "version": "2.5.8",
-      "checksum": "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed",
+      "version": "2.5.9",
+      "checksum": "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT OR Apache-2.0",
       "selected_license": "MIT",
@@ -13584,7 +13600,7 @@
           "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
           "source": {
             "crate": "url",
-            "version": "2.5.8",
+            "version": "2.5.9",
             "path": "LICENSE-APACHE"
           }
         },
@@ -13593,12 +13609,12 @@
           "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5",
           "source": {
             "crate": "url",
-            "version": "2.5.8",
+            "version": "2.5.9",
             "path": "LICENSE-MIT"
           }
         }
       ],
-      "vcs_commit": "d6ea13c5f8e7e6e627f6390161b3e185bda5e5ce"
+      "vcs_commit": "ad1c66cbff6e318393d872641e30589ff9687b9c"
     },
     {
       "name": "utf8_iter",

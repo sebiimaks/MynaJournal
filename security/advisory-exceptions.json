@@ -25,6 +25,14 @@
       "category": "unmaintained",
       "expires": "2026-12-31",
       "reason": "Build-time i18n configuration dependency of the current age release. This is a maintenance warning, not a reported vulnerability; update with age/i18n when an upstream replacement is available."
+    },
+    {
+      "id": "RUSTSEC-2026-0543",
+      "package": "chrono",
+      "version": "0.4.45",
+      "category": "unmaintained",
+      "expires": "2026-12-31",
+      "reason": "Reviewed on 2026-11-29: this advisory reports unmaintained status, not a vulnerability, and provides no patched version. Retain this exact version temporarily while planning migration to a maintained date library. Follow-up is tracked in security/README.md and must cover existing saved date formats in all four backends, SQLx integration, timezone and daylight-saving behavior, and auto_title formatting before replacing the library. This decision does not accept any vulnerability finding for chrono or apply to another version."
     }
   ]
 }

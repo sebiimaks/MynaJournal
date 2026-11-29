@@ -1241,13 +1241,13 @@ Published authors: Orson Peters <orsonpeters@gmail.com>
 Published source revision: 8f878c636fda9c9e93384824ea45e06d03f009f5
 Notice [b1181a40b2a7b25cf66fd01481713bc1005df082c53ef73e851e55071b102744]: LICENSE
 
-form_urlencoded 1.2.2
+form_urlencoded 1.2.3
 Declared licence: MIT OR Apache-2.0
 Selected licence: MIT
-Crate SHA-256: cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf
+Crate SHA-256: afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e
 Repository: https://github.com/servo/rust-url
 Published authors: The rust-url developers
-Published source revision: 91377f48bf35011d042aa5abef9e7f2a0a625aaa
+Published source revision: ad1c66cbff6e318393d872641e30589ff9687b9c
 Notice [a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2]: LICENSE-APACHE
 Notice [20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e]: LICENSE-MIT
 
@@ -1913,13 +1913,13 @@ Published source revision: fb7c711f4e988db149f43cac68f7865b25d0b10e
 Notice [c10c1f27337546471e5f7e4e97fdd398b35b9d4e126115dcd22de8d8e65abf6f]: LICENSE
 Notice [5010ae85f3726ed479ae9d273269e4a0eef0a4a9d992ce364edf032fa5cd64c4]: sqlite3/sqlite3.c (public-domain notice, lines 1-45)
 
-libz-sys 1.1.31
+libz-sys 1.1.33
 Declared licence: MIT OR Apache-2.0
-Selected licence: MIT
-Crate SHA-256: ff20308ecabd635a2dc1dd5834a86c462cca20efba1d5d3ddab1f8aea3455cb2
+Selected licence: MIT AND Zlib
+Crate SHA-256: fee3f59f4321dab0c78d828942e7aa09d0bd8ad6e78a501977e6bf3d02938045
 Repository: https://github.com/rust-lang/libz-sys
 Published authors: Alex Crichton <alex@alexcrichton.com>; Josh Triplett <josh@joshtriplett.org>; Sebastian Thiel <sebastian.thiel@icloud.com>
-Published source revision: 595fbb7995b2c5e15371963103d33192fd066857
+Published source revision: c44b4cb2bbec98ffd87da72e994a692bcd06e5fa
 Notice [a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2]: LICENSE-APACHE
 Notice [34c467b6945a22696d060b8fdd2379d464acb3408d4c599d3dc5fe4fa1b4c84f]: LICENSE-MIT
 Notice [e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2]: src/zlib/LICENSE
@@ -3069,17 +3069,19 @@ Notice [a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2]: LICEN
 Notice [268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5]: LICENSE-Apache-2.0_WITH_LLVM-exception
 Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICENSE-MIT
 
-rustix 1.1.4
+rustix 1.1.6
 Declared licence: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 Selected licence: MIT
-Crate SHA-256: b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190
+Crate SHA-256: e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa
 Repository: https://github.com/bytecodealliance/rustix
 Published authors: Dan Gohman <dev@sunfishcode.online>; Jakub Konka <kubkon@jakubkonka.com>
-Published source revision: c4caf5caaa7e93828a2e4a4cdba1dd0171e45717
+Published source revision: 4a563ad698b2c20ff848515821023d2265a788d0
 Notice [377c2e7c53250cc5905c0b0532d35973392af16ffb9596a41d99d202cf3617c9]: COPYRIGHT
 Notice [a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2]: LICENSE-APACHE
 Notice [268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5]: LICENSE-Apache-2.0_WITH_LLVM-exception
 Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICENSE-MIT
+Notice [7f5b7da88fddf096ecbfa70d22fe7e0f04d700b86cd8202f347da6d4e9822cdd]: src/types.rs (copied libc attribution, lines 1-3)
+Notice [123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e]: libc/LICENSE-MIT (copied types.rs at 008f905256d27eb5dd416d0976678ee6c2855554)
 
 rustversion 1.0.23
 Declared licence: MIT OR Apache-2.0
@@ -4080,13 +4082,13 @@ Published source revision: 742af86f821d7f79e76962d302c819b14622a485
 Notice [a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]: LICENSE-APACHE
 Notice [6b50510a0400c72172355cc5d2ba0f2c5c2eb33149b8f96539dc345fdc484920]: LICENSE-MIT
 
-url 2.5.8
+url 2.5.9
 Declared licence: MIT OR Apache-2.0
 Selected licence: MIT
-Crate SHA-256: ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed
+Crate SHA-256: f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a
 Repository: https://github.com/servo/rust-url
 Published authors: The rust-url developers
-Published source revision: d6ea13c5f8e7e6e627f6390161b3e185bda5e5ce
+Published source revision: ad1c66cbff6e318393d872641e30589ff9687b9c
 Notice [a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2]: LICENSE-APACHE
 Notice [b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5]: LICENSE-MIT
 
@@ -6504,8 +6506,8 @@ quote 1.0.47: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/quote/1.0.47/download :: LICENSE-MIT
 rustix 0.38.44: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/rustix/0.38.44/download :: LICENSE-MIT
-rustix 1.1.4: LICENSE-MIT
-Source: https://crates.io/api/v1/crates/rustix/1.1.4/download :: LICENSE-MIT
+rustix 1.1.6: LICENSE-MIT
+Source: https://crates.io/api/v1/crates/rustix/1.1.6/download :: LICENSE-MIT
 rustversion 1.0.23: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/rustversion/1.0.23/download :: LICENSE-MIT
 semver 1.0.28: LICENSE-MIT
@@ -7095,8 +7097,8 @@ fixedbitset 0.5.7: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/fixedbitset/0.5.7/download :: LICENSE-APACHE
 fnv 1.0.7: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/fnv/1.0.7/download :: LICENSE-APACHE
-form_urlencoded 1.2.2: LICENSE-APACHE
-Source: https://crates.io/api/v1/crates/form_urlencoded/1.2.2/download :: LICENSE-APACHE
+form_urlencoded 1.2.3: LICENSE-APACHE
+Source: https://crates.io/api/v1/crates/form_urlencoded/1.2.3/download :: LICENSE-APACHE
 gethostname 1.1.0: LICENSE
 Source: https://crates.io/api/v1/crates/gethostname/1.1.0/download :: LICENSE
 git2 0.21.0: LICENSE-APACHE
@@ -7125,8 +7127,8 @@ lazy_static 1.5.0: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/lazy_static/1.5.0/download :: LICENSE-APACHE
 libgit2-sys 0.18.8+1.9.7: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/libgit2-sys/0.18.8+1.9.7/download :: LICENSE-APACHE
-libz-sys 1.1.31: LICENSE-APACHE
-Source: https://crates.io/api/v1/crates/libz-sys/1.1.31/download :: LICENSE-APACHE
+libz-sys 1.1.33: LICENSE-APACHE
+Source: https://crates.io/api/v1/crates/libz-sys/1.1.33/download :: LICENSE-APACHE
 linux-raw-sys 0.12.1: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/linux-raw-sys/0.12.1/download :: LICENSE-APACHE
 linux-raw-sys 0.4.15: LICENSE-APACHE
@@ -7193,8 +7195,8 @@ rustc_version 0.4.1: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/rustc_version/0.4.1/download :: LICENSE-APACHE
 rustix 0.38.44: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/rustix/0.38.44/download :: LICENSE-APACHE
-rustix 1.1.4: LICENSE-APACHE
-Source: https://crates.io/api/v1/crates/rustix/1.1.4/download :: LICENSE-APACHE
+rustix 1.1.6: LICENSE-APACHE
+Source: https://crates.io/api/v1/crates/rustix/1.1.6/download :: LICENSE-APACHE
 scopeguard 1.2.0: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/scopeguard/1.2.0/download :: LICENSE-APACHE
 signal-hook 0.3.18: LICENSE-APACHE
@@ -7239,8 +7241,8 @@ unicode-truncate 2.0.1: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/unicode-truncate/2.0.1/download :: LICENSE-APACHE
 unicode-width 0.2.0: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/unicode-width/0.2.0/download :: LICENSE-APACHE
-url 2.5.8: LICENSE-APACHE
-Source: https://crates.io/api/v1/crates/url/2.5.8/download :: LICENSE-APACHE
+url 2.5.9: LICENSE-APACHE
+Source: https://crates.io/api/v1/crates/url/2.5.9/download :: LICENSE-APACHE
 uuid 1.26.0: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/uuid/1.26.0/download :: LICENSE-APACHE
 version_check 0.9.5: LICENSE-APACHE
@@ -13612,8 +13614,8 @@ the following restrictions:
 
 ==============================================================================
 NOTICE [20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e]
-form_urlencoded 1.2.2: LICENSE-MIT
-Source: https://crates.io/api/v1/crates/form_urlencoded/1.2.2/download :: LICENSE-MIT
+form_urlencoded 1.2.3: LICENSE-MIT
+Source: https://crates.io/api/v1/crates/form_urlencoded/1.2.3/download :: LICENSE-MIT
 ==============================================================================
 Copyright (c) 2013-2016 The rust-url developers
 
@@ -15841,8 +15843,8 @@ idna 1.1.0: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/idna/1.1.0/download :: LICENSE-MIT
 percent-encoding 2.3.2: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/percent-encoding/2.3.2/download :: LICENSE-MIT
-url 2.5.8: LICENSE-MIT
-Source: https://crates.io/api/v1/crates/url/2.5.8/download :: LICENSE-MIT
+url 2.5.9: LICENSE-MIT
+Source: https://crates.io/api/v1/crates/url/2.5.9/download :: LICENSE-MIT
 ==============================================================================
 Copyright (c) 2013-2025 The rust-url developers
 
@@ -16518,6 +16520,8 @@ DEALINGS IN THE SOFTWARE.
 NOTICE [123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e]
 libc 0.2.189: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/libc/0.2.189/download :: LICENSE-MIT
+rustix 1.1.6: libc/LICENSE-MIT (copied types.rs at 008f905256d27eb5dd416d0976678ee6c2855554)
+Source: https://raw.githubusercontent.com/rust-lang/libc/008f905256d27eb5dd416d0976678ee6c2855554/LICENSE-MIT
 ==============================================================================
 Copyright (c) The Rust Project Developers
 
@@ -18636,8 +18640,8 @@ Source: https://crates.io/api/v1/crates/libsqlite3-sys/0.39.1/download :: sqlite
 
 ==============================================================================
 NOTICE [34c467b6945a22696d060b8fdd2379d464acb3408d4c599d3dc5fe4fa1b4c84f]
-libz-sys 1.1.31: LICENSE-MIT
-Source: https://crates.io/api/v1/crates/libz-sys/1.1.31/download :: LICENSE-MIT
+libz-sys 1.1.33: LICENSE-MIT
+Source: https://crates.io/api/v1/crates/libz-sys/1.1.33/download :: LICENSE-MIT
 ==============================================================================
 Copyright (c) 2014 Alex Crichton
 Copyright (c) 2020 Josh Triplett
@@ -18669,8 +18673,8 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 NOTICE [e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2]
-libz-sys 1.1.31: src/zlib/LICENSE
-Source: https://crates.io/api/v1/crates/libz-sys/1.1.31/download :: src/zlib/LICENSE
+libz-sys 1.1.33: src/zlib/LICENSE
+Source: https://crates.io/api/v1/crates/libz-sys/1.1.33/download :: src/zlib/LICENSE
 ==============================================================================
 Copyright notice:
 
@@ -18978,8 +18982,8 @@ linux-raw-sys 0.4.15: LICENSE-Apache-2.0_WITH_LLVM-exception
 Source: https://crates.io/api/v1/crates/linux-raw-sys/0.4.15/download :: LICENSE-Apache-2.0_WITH_LLVM-exception
 rustix 0.38.44: LICENSE-Apache-2.0_WITH_LLVM-exception
 Source: https://crates.io/api/v1/crates/rustix/0.38.44/download :: LICENSE-Apache-2.0_WITH_LLVM-exception
-rustix 1.1.4: LICENSE-Apache-2.0_WITH_LLVM-exception
-Source: https://crates.io/api/v1/crates/rustix/1.1.4/download :: LICENSE-Apache-2.0_WITH_LLVM-exception
+rustix 1.1.6: LICENSE-Apache-2.0_WITH_LLVM-exception
+Source: https://crates.io/api/v1/crates/rustix/1.1.6/download :: LICENSE-Apache-2.0_WITH_LLVM-exception
 wasi 0.11.1+wasi-snapshot-preview1: LICENSE-Apache-2.0_WITH_LLVM-exception
 Source: https://crates.io/api/v1/crates/wasi/0.11.1+wasi-snapshot-preview1/download :: LICENSE-Apache-2.0_WITH_LLVM-exception
 wasip2 1.0.4+wasi-0.2.12: LICENSE-Apache-2.0_WITH_LLVM-exception
@@ -23862,8 +23866,8 @@ END OF TERMS AND CONDITIONS
 NOTICE [377c2e7c53250cc5905c0b0532d35973392af16ffb9596a41d99d202cf3617c9]
 rustix 0.38.44: COPYRIGHT
 Source: https://crates.io/api/v1/crates/rustix/0.38.44/download :: COPYRIGHT
-rustix 1.1.4: COPYRIGHT
-Source: https://crates.io/api/v1/crates/rustix/1.1.4/download :: COPYRIGHT
+rustix 1.1.6: COPYRIGHT
+Source: https://crates.io/api/v1/crates/rustix/1.1.6/download :: COPYRIGHT
 ==============================================================================
 Short version for non-lawyers:
 
@@ -23894,6 +23898,16 @@ is licensed under:
    <http://opensource.org/licenses/MIT>,
 
 at your option.
+
+
+==============================================================================
+NOTICE [7f5b7da88fddf096ecbfa70d22fe7e0f04d700b86cd8202f347da6d4e9822cdd]
+rustix 1.1.6: src/types.rs (copied libc attribution, lines 1-3)
+Source: https://crates.io/api/v1/crates/rustix/1.1.6/download :: src/types.rs
+==============================================================================
+//! Platform-agnostic support types.
+//!
+//! Copied from https://github.com/rust-lang/libc/blob/008f905256d27eb5dd416d0976678ee6c2855554/src/types.rs
 
 
 ==============================================================================

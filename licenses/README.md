@@ -6,7 +6,7 @@ source of the MPL-2.0 dependency `option-ext` 0.2.0. Ship that file together wit
 the application's `LICENSE` and `ATTRIBUTION.md`, including with workflow binary
 artifacts. Dependencies retain their own licences.
 
-The snapshot, updated on 9 November 2026, covers all registry and vendored
+The snapshot, updated on 29 November 2026, covers all registry and vendored
 dependencies in the current `Cargo.lock`,
 including build dependencies and other target platforms. It is intentionally a
 superset of any individual Mac or Linux binary. Root licence files are not
@@ -53,6 +53,8 @@ The 9 November update reviewed `libsqlite3-sys` 0.39.1 and its SQLite 3.54.1
 public-domain notice. It also retains the unchanged SQLx 0.8.6 driver source and
 licences in `vendor/sqlx-sqlite`, with a dependency-only compatibility patch
 described in that directory's `MYNA-PATCH.md`.
+The 29 November update reviews patched libz-sys, URL, rustix and form_urlencoded
+archives, including bundled zlib 1.4 and Rustix's copied libc attribution.
 Declared licence metadata
 is preserved verbatim. Selected licences additionally account for bundled code
 and data; see `REVIEW.md` for the `finl_unicode` metadata mismatch and provenance

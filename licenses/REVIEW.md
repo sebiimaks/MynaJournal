@@ -196,3 +196,31 @@ changed patch path.
   files. Workflow YAML parses, and the pinned Debian image exists for both
   amd64 and arm64. The Debian workflow now checks installed notice contents;
   that remote packaging job has not been run for these local changes.
+
+## 29 November 2026 security dependency update
+
+The 0.24.4 update replaces `libz-sys` 1.1.31 with 1.1.33, `url` 2.5.8
+with 2.5.9, `rustix` 1.1.4 with 1.1.6, and the URL dependency
+`form_urlencoded` 1.2.2 with 1.2.3. Each new published crate archive was
+verified against its `Cargo.lock` SHA-256 before its manifest, licence files,
+source attributions and bundled native-code notices were reviewed. No new
+licence terms were introduced by these updates.
+
+The root MIT/Apache notices of all four crates, rustix's copyright and LLVM
+exception notices, and the bundled zlib licence are byte-for-byte identical to
+their previously recorded texts. Records now point to the new exact crate
+versions and published VCS revisions. Rustix 1.1.6 adds `src/types.rs` copied
+from libc: its source-header attribution is retained together with libc's MIT
+notice fetched from the exact referenced revision
+`008f905256d27eb5dd416d0976678ee6c2855554`. That MIT text was already present
+in the snapshot; its immutable provenance is now also attached to rustix.
+
+The selected `libz-sys` licence is recorded as **MIT AND Zlib** to distinguish
+the Rust wrapper from the conventional bundled zlib implementation. Inspection
+of `src/zlib/zlib.h` confirms zlib **1.4**, dated 4 November 2026; some build
+comments still mention earlier zlib versions. The feature graph does not
+enable zlib-ng, and the native build source list does not compile the bundled
+contrib examples (dotzlib/minizip). The macOS release's `LIBZ_SYS_STATIC=1`
+uses the conventional bundled source; builds that find a system zlib use that
+platform library instead. The existing complete zlib notice retains its
+1995–2026 copyright, and the Rust/toolchain runtime snapshot remains unchanged.

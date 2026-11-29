@@ -4,7 +4,28 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
-- Make Ctrl-O Hide details available in unencrypted journals, including while editing and in dialogs, while preserving individual entry password controls
+## 0.24.4 - 2026-11-29
+
+- Make Ctrl-O Hide details available in every journal, including unencrypted journals, while preserving individual entry password controls
+- Keep editable masking across editor modes and dialogs, with dates, times and generated lock indicators remaining readable
+- Preserve encrypted unsaved drafts when quitting with details hidden, and keep Ctrl-L available to lock notes from hidden dialogs
+- Require revealing details before launching an external editor
+- Update libz-sys, URL and rustix dependencies to address new RustSec security advisories, and refresh their distribution notices
+
+Close MynaJournal before upgrading. With Homebrew, run `brew update` followed by
+`brew upgrade sebiimaks/tap/myna-journal`. On Debian, install the package matching
+your architecture, for example `sudo apt install ./myna-journal_0.24.4-1_amd64.deb`.
+Existing journals and settings are preserved; no migration is needed from 0.24.3.
+
+Press **Ctrl-O** to hide or reveal entry titles, tags and content in any journal.
+You can continue typing with the current word visible. This changes the display
+only; it does not enable encryption or replace password protection.
+
+Chrono's new maintenance warning has an exact-version review through
+31 December 2026 while a separately tested date-library migration is planned.
+It is not a reported vulnerability. See the
+[dependency review](https://github.com/sebiimaks/MynaJournal/blob/v0.24.4/security/README.md)
+for the patched advisories and migration requirements.
 
 ## 0.24.3 - 2026-11-10
 
