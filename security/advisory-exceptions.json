@@ -2,34 +2,6 @@
   "schema": 1,
   "exceptions": [
     {
-      "id": "RUSTSEC-2026-0620",
-      "package": "curve25519-dalek",
-      "version": "4.1.3",
-      "category": "vulnerability",
-      "expires": "2026-12-31",
-      "allowed_dependents": [
-        {
-          "package": "x25519-dalek",
-          "version": "2.0.1"
-        }
-      ],
-      "reason": "Reviewed on 2026-12-03 against https://rustsec.org/advisories/RUSTSEC-2026-0620.html: the affected AVX-512 arithmetic operates on attacker-chosen Edwards or Ristretto points; the advisory explicitly excludes X25519 x-only multiplication. The all-feature, all-target normal/build graph uses curve25519-dalek 4.1.3 only through x25519-dalek 2.0.1. Its peer-key DH uses Montgomery multiplication; public-key derivation uses a fixed basepoint. The app uses explicit scrypt and X25519 age identities, not Edwards/Ristretto APIs. CI verifies the exact direct-dependent set and rejects added callers or changed caller versions. Stable release toolchains also avoid this version's nightly-only AVX-512 backend. Reassess on any dependency/API change; migrate age separately with encrypted-data compatibility tests."
-    },
-    {
-      "id": "RUSTSEC-2026-0387",
-      "package": "crypto-bigint",
-      "version": "0.5.5",
-      "category": "vulnerability",
-      "expires": "2026-12-31",
-      "allowed_dependents": [
-        {
-          "package": "elliptic-curve",
-          "version": "0.13.8"
-        }
-      ],
-      "reason": "Re-reviewed on 2026-12-03 against https://rustsec.org/advisories/RUSTSEC-2026-0387.html: the fix requires crypto-bigint >=0.7.6, outside the locked elliptic-curve 0.13.8 dependency's compatible range. In the all-feature, all-target normal/build graph, crypto-bigint 0.5.5 is used only by elliptic-curve 0.13.8 through age 0.12.1's P256/HPKE recipient code. Individual notes and wrapped journal keys require scrypt envelopes; whole-journal records use explicit X25519 recipients and identities. The reviewed X25519 implementation uses x25519-dalek, HKDF and ChaCha20-Poly1305 and ignores other recipient stanzas before key operations. MynaJournal supplies only these concrete scrypt/X25519 identities, not generic identity dispatch or P256/HPKE recipients. CI verifies the exact direct-dependent set. This guard does not replace call-path review if age, identity dispatch or recipient types change. The existing expiry is unchanged."
-    },
-    {
       "id": "RUSTSEC-2023-0071",
       "package": "rsa",
       "version": "0.9.10",
@@ -51,14 +23,6 @@
         }
       ],
       "reason": "Re-reviewed on 2026-12-03 against https://rustsec.org/advisories/RUSTSEC-2026-0374.html: this remains an unmaintained build-time i18n configuration dependency with no patched version. The all-feature, all-target normal/build graph uses basic-toml 0.1.10 only through i18n-config 0.4.8; CI verifies that exact direct-dependent set. The current i18n-config release still uses basic-toml, including in the age 0.13 dependency chain, so upgrading age alone does not remove this warning. This decision accepts only the maintenance warning, not a vulnerability, and keeps the existing expiry."
-    },
-    {
-      "id": "RUSTSEC-2026-0543",
-      "package": "chrono",
-      "version": "0.4.45",
-      "category": "unmaintained",
-      "expires": "2026-12-31",
-      "reason": "Re-reviewed on 2026-12-03 against https://rustsec.org/advisories/RUSTSEC-2026-0543.html: this advisory still reports unmaintained status, not a vulnerability, and provides no patched version. Chrono remains a direct application dependency and part of SQLx's date integration. Retain this exact version temporarily while planning migration to a maintained date library. Follow-up is tracked in security/README.md and must cover existing saved date formats in all four backends, SQLx integration, timezone and daylight-saving behavior, and auto_title formatting before replacing the library. This decision does not accept any vulnerability finding for chrono or apply to another version. The existing expiry is unchanged."
     }
   ]
 }

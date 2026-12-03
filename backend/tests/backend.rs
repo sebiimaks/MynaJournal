@@ -1,3 +1,4 @@
+mod date_compatibility;
 #[cfg(feature = "file")]
 mod file;
 mod import_contract;

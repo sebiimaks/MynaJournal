@@ -1,7 +1,7 @@
 use std::{fs, future::Future, path::Path};
 
+use backend::datetime::{TimeZone, Utc};
 use backend::{DataProvider, Entry, EntryDraft, JournalPrompt, Mood};
-use chrono::{TimeZone, Utc};
 use clap::Parser;
 
 use crate::{

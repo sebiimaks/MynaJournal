@@ -5,8 +5,8 @@ use std::{
     io::{self, Read, Write},
 };
 
+use crate::datetime::{DateTime, Utc};
 pub use age::secrecy::{ExposeSecret, SecretString};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use zeroize::{Zeroize, Zeroizing};
 
@@ -19,6 +19,27 @@ const SCRYPT_WORK_FACTOR: u8 = 18;
 const PAYLOAD_FORMAT: &str = "tui-journal/protected-note";
 const ARMOR_BEGIN: &str = "-----BEGIN AGE ENCRYPTED FILE-----";
 const ARMOR_END: &str = "-----END AGE ENCRYPTED FILE-----";
+
+/// Generate the public identifier used by the existing note and journal formats.
+pub fn new_note_identity() -> String {
+    new_journal_key().to_public().to_string()
+}
+
+#[allow(
+    deprecated,
+    reason = "Journal format v1/v2 uses X25519 keys; keep existing journals readable by older releases"
+)]
+pub(crate) fn new_journal_key() -> age::x25519::Identity {
+    age::x25519::Identity::generate()
+}
+
+#[allow(
+    deprecated,
+    reason = "Validate the X25519 public identifiers stored in note/journal format v1/v2"
+)]
+pub(crate) fn valid_note_identity(identity: &str) -> bool {
+    identity.parse::<age::x25519::Recipient>().is_ok()
+}
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -49,7 +70,7 @@ impl EncryptedNote {
             return Err(ProtectionError::TooLarge);
         }
         if self.identity.len() != 62
-            || self.identity.parse::<age::x25519::Recipient>().is_err()
+            || !valid_note_identity(&self.identity)
             || !self.ciphertext.starts_with(ARMOR_BEGIN)
             || !self
                 .ciphertext
@@ -190,7 +211,7 @@ pub fn protect(
     if entry.protection.is_some() {
         return Err(ProtectionError::AlreadyProtected);
     }
-    let identity = age::x25519::Identity::generate().to_public().to_string();
+    let identity = new_note_identity();
     encrypt_note(entry, password, native_metadata, identity)
 }
 
@@ -304,7 +325,7 @@ fn validate_password(password: &SecretString) -> Result<(), ProtectionError> {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{Duration, TimeZone};
+    use crate::datetime::TimeZone;
     use serde_json::{Value, json};
 
     use super::*;
@@ -351,7 +372,7 @@ mod tests {
 
     fn fixture() -> (Entry, Value) {
         let mut entry = sample();
-        let identity = age::x25519::Identity::generate().to_public().to_string();
+        let identity = new_note_identity();
         let payload = payload(&entry, &identity);
         entry.protection = Some(EncryptedNote {
             version: PROTECTION_VERSION,
@@ -456,14 +477,13 @@ mod tests {
             Err(ProtectionError::MetadataMismatch)
         ));
         changed = entry.clone();
-        changed.date += Duration::seconds(1);
+        changed.date = Utc.with_ymd_and_hms(2026, 10, 24, 10, 11, 13).unwrap();
         assert!(matches!(
             unlock(&changed, &password()),
             Err(ProtectionError::MetadataMismatch)
         ));
         changed = entry;
-        changed.protection.as_mut().unwrap().identity =
-            age::x25519::Identity::generate().to_public().to_string();
+        changed.protection.as_mut().unwrap().identity = new_note_identity();
         assert!(matches!(
             unlock(&changed, &password()),
             Err(ProtectionError::MetadataMismatch)
@@ -613,7 +633,7 @@ mod tests {
     #[test]
     fn rejects_non_passphrase_age_files() {
         let (mut entry, _) = fixture();
-        let identity = age::x25519::Identity::generate();
+        let identity = new_journal_key();
         entry.protection.as_mut().unwrap().ciphertext =
             age::encrypt_and_armor(&identity.to_public(), b"{}").unwrap();
         assert!(matches!(

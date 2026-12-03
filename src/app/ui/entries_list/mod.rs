@@ -1,4 +1,4 @@
-use chrono::Local;
+use backend::datetime::Local;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
@@ -480,7 +480,7 @@ fn mask_title_lines(lines: &mut [String], public_prefix: &str, mask: TextMask, e
 mod tests {
     use super::*;
     use crate::app::test::create_default_app;
-    use chrono::{TimeZone, Utc};
+    use backend::datetime::{TimeZone, Utc};
     use ratatui::{Terminal, backend::TestBackend};
 
     fn entry_at(hour: u32, minute: u32) -> Entry {

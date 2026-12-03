@@ -1,7 +1,7 @@
 use std::collections::VecDeque;
 
 use backend::Entry;
-use chrono::{DateTime, Utc};
+use backend::datetime::{DateTime, Utc};
 use zeroize::Zeroize;
 
 #[derive(Debug)]
@@ -210,7 +210,7 @@ impl From<&Entry> for EntryAttributes {
 
 #[cfg(test)]
 mod tests {
-    use chrono::TimeZone;
+    use backend::datetime::TimeZone;
 
     use super::*;
 

@@ -10,8 +10,8 @@ use std::{
     time::SystemTime,
 };
 
+use crate::datetime::Local;
 use anyhow::{Context, Result, anyhow, bail, ensure};
-use chrono::Local;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -817,7 +817,7 @@ fn validate_title(title: &str) -> Result<(), ModifyEntryError> {
 
 #[cfg(test)]
 mod tests {
-    use chrono::DateTime;
+    use crate::datetime::DateTime;
 
     use super::*;
 

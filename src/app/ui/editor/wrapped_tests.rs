@@ -1,6 +1,6 @@
 use super::*;
+use backend::datetime::Utc;
 use backend::{EntriesDTO, Entry, EntryDraft, ModifyEntryError};
-use chrono::Utc;
 use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, style::Color};
 
 struct UnusedProvider;

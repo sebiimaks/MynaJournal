@@ -1,5 +1,5 @@
+use backend::datetime::{TimeZone, Utc};
 use backend::*;
-use chrono::{TimeZone, Utc};
 use tempfile::{Builder, NamedTempFile};
 
 async fn create_provide_with_two_entries(temp_file: &NamedTempFile) -> JsonDataProvide {

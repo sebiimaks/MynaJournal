@@ -212,7 +212,7 @@ mod tests {
         let mut app = App::new(provider, crate::settings::Settings::default());
         app.data_provide
             .add_entry(EntryDraft::new(
-                chrono::Utc::now(),
+                backend::datetime::Utc::now(),
                 "Existing entry".into(),
                 vec![],
                 None,
@@ -291,7 +291,7 @@ mod tests {
         let mut app = App::new(provider, crate::settings::Settings::default());
         app.data_provide
             .add_entry(
-                EntryDraft::new(chrono::Utc::now(), "Title".into(), vec![], None)
+                EntryDraft::new(backend::datetime::Utc::now(), "Title".into(), vec![], None)
                     .with_content("Content stays editable".into()),
             )
             .await

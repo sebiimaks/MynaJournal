@@ -1,4 +1,4 @@
-use chrono::{Datelike, Local};
+use backend::datetime::{Datelike, Local};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -36,6 +36,12 @@ mod tests {
     fn resolve_literal_returns_text() {
         let value = AutoTitle::Literal(String::from("Hello world"));
         assert_eq!(value.resolve(), "Hello world");
+    }
+
+    #[test]
+    fn custom_title_keeps_date_directives_literal() {
+        let value = AutoTitle::Literal(String::from("Journal %Y-%m-%d %% 🌿"));
+        assert_eq!(value.resolve(), "Journal %Y-%m-%d %% 🌿");
     }
 
     #[test]

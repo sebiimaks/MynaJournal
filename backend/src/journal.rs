@@ -3,12 +3,12 @@
 //! The sibling header wraps a random journal key. Native records never contain
 //! plaintext journal fields while protected. A durable migration intent makes a
 //! multi-file replacement recoverable, and is never treated as an ordinary store.
+use crate::datetime::DateTime;
 use crate::{
     DataProvider, EncryptedNote, EntriesDTO, Entry, EntryDraft, ModifyEntryError,
     protection::{ExposeSecret, MAX_CIPHERTEXT_BYTES, MAX_PAYLOAD_BYTES, SecretString},
 };
 use anyhow::{Context, Result, bail, ensure};
-use chrono::DateTime;
 use hmac::{Hmac, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -656,7 +656,7 @@ impl DataProvider for JournalProvider {
             }
         }
         let (key, header) = tokio::task::spawn_blocking(move || {
-            let key = age::x25519::Identity::generate();
+            let key = crate::protection::new_journal_key();
             let header = wrap_key(&key, &password)?;
             Ok::<_, anyhow::Error>((key, header))
         })
@@ -1003,12 +1003,7 @@ fn encrypt_record(
     key: &age::x25519::Identity,
     record: &JournalRecord,
 ) -> Result<Entry> {
-    encrypt_record_identity(
-        header,
-        key,
-        record,
-        age::x25519::Identity::generate().to_public().to_string(),
-    )
+    encrypt_record_identity(header, key, record, crate::protection::new_note_identity())
 }
 fn is_marker(header: &Header, entry: &Entry) -> bool {
     entry
@@ -1153,7 +1148,7 @@ fn validate_header(header: &Header) -> Result<()> {
         "Unsupported journal protection version"
     );
     ensure!(
-        header.identity.parse::<age::x25519::Recipient>().is_ok()
+        crate::protection::valid_note_identity(&header.identity)
             && header.wrapped_key.len() <= 8192,
         "Invalid journal key header"
     );
@@ -1994,7 +1989,7 @@ mod tests {
             let records = provider.journal_records().await.unwrap();
             external_edit(&backend).await;
             let after = store_hash(backend.path()).unwrap();
-            let key = age::x25519::Identity::generate();
+            let key = crate::protection::new_journal_key();
             let header = Header {
                 format: HEADER_FORMAT.into(),
                 version: 1,
@@ -2034,7 +2029,7 @@ mod tests {
         let stage = sibling(backend.path(), &format!(".myna-stage-{token}"));
         let previous = sibling(backend.path(), &format!(".myna-previous-{token}"));
         fs::write(&stage, "encrypted replacement").unwrap();
-        let key = age::x25519::Identity::generate();
+        let key = crate::protection::new_journal_key();
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
@@ -2175,14 +2170,14 @@ mod tests {
     }
     #[test]
     fn ciphertext_created_with_only_the_public_recipient_is_rejected() {
-        let key = age::x25519::Identity::generate();
+        let key = crate::protection::new_journal_key();
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
             identity: key.to_public().to_string(),
             wrapped_key: String::new(),
         };
-        let identity = age::x25519::Identity::generate().to_public().to_string();
+        let identity = crate::protection::new_note_identity();
         let forged = Payload {
             format: RECORD_FORMAT.into(),
             journal: header.identity.clone(),
@@ -2193,7 +2188,7 @@ mod tests {
             },
             authentication: [0; 32],
         };
-        let recipient = header.identity.parse::<age::x25519::Recipient>().unwrap();
+        let recipient = key.to_public();
         let ciphertext =
             age::encrypt_and_armor(&recipient, &serde_json::to_vec(&forged).unwrap()).unwrap();
         let envelope = EncryptedNote {
@@ -2216,7 +2211,7 @@ mod tests {
     #[tokio::test]
     async fn plain_stores_reject_raw_journal_ciphertext_before_any_write() {
         let dir = tempfile::tempdir().unwrap();
-        let key = age::x25519::Identity::generate();
+        let key = crate::protection::new_journal_key();
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
@@ -2389,7 +2384,7 @@ mod tests {
     }
     #[test]
     fn journal_keys_reject_non_passphrase_envelopes() {
-        let key = age::x25519::Identity::generate();
+        let key = crate::protection::new_journal_key();
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
@@ -2406,7 +2401,7 @@ mod tests {
 
     #[test]
     fn journal_records_reject_passphrase_and_non_x25519_envelopes() {
-        let key = age::x25519::Identity::generate();
+        let key = crate::protection::new_journal_key();
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
@@ -2458,7 +2453,7 @@ mod tests {
 
     #[tokio::test]
     async fn journal_records_reject_tampering_and_cross_journal_keys() {
-        let key = age::x25519::Identity::generate();
+        let key = crate::protection::new_journal_key();
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
@@ -2474,9 +2469,95 @@ mod tests {
         changed.title = "forged".into();
         assert!(decrypt_record(&header, &key, changed).is_err());
         let mut changed = encrypted.clone();
-        changed.protection.as_mut().unwrap().identity =
-            age::x25519::Identity::generate().to_public().to_string();
+        changed.protection.as_mut().unwrap().identity = crate::protection::new_note_identity();
         assert!(decrypt_record(&header, &key, changed).is_err());
-        assert!(decrypt_record(&header, &age::x25519::Identity::generate(), encrypted).is_err());
+        assert!(decrypt_record(&header, &crate::protection::new_journal_key(), encrypted).is_err());
+    }
+    #[derive(Deserialize)]
+    struct LegacyFixture {
+        password: String,
+        header: Header,
+        cases: Vec<LegacyCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct LegacyCase {
+        date: String,
+        expected: JournalRecord,
+        protected_note: Entry,
+        encrypted_record: Entry,
+    }
+
+    fn legacy_fixture() -> LegacyFixture {
+        serde_json::from_str(include_str!("../tests/fixtures/age-0.12.1.json")).unwrap()
+    }
+
+    #[test]
+    fn legacy_age_notes_and_journal_records_preserve_authenticated_dates() {
+        let fixture = legacy_fixture();
+        let password = SecretString::from(fixture.password);
+        let key = unwrap_key(&fixture.header, &password).unwrap();
+        assert!(
+            unwrap_key(
+                &fixture.header,
+                &SecretString::from("wrong password".to_string())
+            )
+            .is_err()
+        );
+        for case in fixture.cases {
+            assert_eq!(
+                serde_json::to_value(case.expected.entry.date).unwrap(),
+                case.date
+            );
+            let note = crate::protection::unlock(&case.protected_note, &password).unwrap();
+            assert_eq!(note.content, case.expected.entry.content);
+            assert_eq!(note.tags, case.expected.entry.tags);
+            assert_eq!(note.priority, case.expected.entry.priority);
+            assert_eq!(note.mood, case.expected.entry.mood);
+            assert_eq!(note.native_metadata, case.expected.native_metadata);
+            let record = decrypt_record(&fixture.header, &key, case.encrypted_record).unwrap();
+            assert_eq!(record.entry, case.expected.entry);
+            assert_eq!(record.native_metadata, case.expected.native_metadata);
+        }
+    }
+
+    #[test]
+    fn legacy_age_data_can_be_resealed_and_its_journal_password_rotated() {
+        let fixture = legacy_fixture();
+        let password = SecretString::from(fixture.password);
+        let key = unwrap_key(&fixture.header, &password).unwrap();
+        let new_password = SecretString::from("new synthetic fixture password".to_string());
+        let rotated_header = wrap_key(&key, &new_password).unwrap();
+        assert!(unwrap_key(&rotated_header, &password).is_err());
+        let rotated_key = unwrap_key(&rotated_header, &new_password).unwrap();
+        assert_eq!(
+            key.to_string().expose_secret(),
+            rotated_key.to_string().expose_secret()
+        );
+        for case in fixture.cases {
+            let original_record =
+                decrypt_record(&rotated_header, &rotated_key, case.encrypted_record).unwrap();
+            assert_eq!(original_record.entry, case.expected.entry);
+            let fresh_record =
+                encrypt_record(&rotated_header, &rotated_key, &original_record).unwrap();
+            let roundtrip = decrypt_record(&rotated_header, &rotated_key, fresh_record).unwrap();
+            assert_eq!(roundtrip.entry, case.expected.entry);
+            assert_eq!(roundtrip.native_metadata, case.expected.native_metadata);
+
+            let mut edited = case.expected.entry;
+            edited.content.push_str("\nEdited after migration");
+            edited.protection = case.protected_note.protection;
+            let resealed = crate::protection::reseal(
+                &edited,
+                &new_password,
+                case.expected.native_metadata.clone(),
+            )
+            .unwrap();
+            let expected_content = edited.content.clone();
+            let protected = edited.with_protection(resealed);
+            let note = crate::protection::unlock(&protected, &new_password).unwrap();
+            assert_eq!(note.content, expected_content);
+            assert_eq!(note.native_metadata, case.expected.native_metadata);
+        }
     }
 }

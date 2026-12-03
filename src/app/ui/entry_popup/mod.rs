@@ -1,5 +1,5 @@
 use anyhow::Ok;
-use chrono::{
+use backend::datetime::{
     DateTime, Datelike, Local, LocalResult, NaiveDate, NaiveDateTime, NaiveTime, TimeZone,
     Timelike, Utc,
 };
@@ -628,7 +628,7 @@ impl EntryPopup<'_> {
         }
     }
 
-    fn parse_date(&self) -> Result<(NaiveDate, Option<NaiveTime>), chrono::ParseError> {
+    fn parse_date(&self) -> Result<(NaiveDate, Option<NaiveTime>), backend::datetime::ParseError> {
         let text = self.date_txt.lines()[0].as_str();
         match self.time_format {
             Some(format) => {

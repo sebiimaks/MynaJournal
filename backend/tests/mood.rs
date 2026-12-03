@@ -1,5 +1,5 @@
+use backend::datetime::{TimeZone, Utc};
 use backend::{DataProvider, EntriesDTO, Entry, EntryDraft, JournalPrompt, Mood};
-use chrono::{TimeZone, Utc};
 
 fn draft() -> EntryDraft {
     let mut draft = EntryDraft::new(
@@ -32,7 +32,7 @@ async fn round_trip(mut provider: impl DataProvider) -> Vec<Entry> {
     assert_eq!(changed.journal_prompt, draft().journal_prompt);
     let protected = changed.clone().with_protection(backend::EncryptedNote {
         version: 1,
-        identity: age::x25519::Identity::generate().to_public().to_string(),
+        identity: backend::protection::new_note_identity(),
         ciphertext:
             "-----BEGIN AGE ENCRYPTED FILE-----\ndGVzdA==\n-----END AGE ENCRYPTED FILE-----\n"
                 .into(),

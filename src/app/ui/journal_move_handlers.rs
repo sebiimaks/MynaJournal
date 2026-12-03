@@ -154,7 +154,7 @@ mod tests {
         provider
             .add_entry(
                 EntryDraft::new(
-                    chrono::Utc::now(),
+                    backend::datetime::Utc::now(),
                     "Existing entry".into(),
                     vec!["tag".into()],
                     None,

@@ -109,7 +109,7 @@ async fn applying_a_filter_with_multiple_matches_reconciles_the_existing_selecti
     app.load_entries().await.unwrap();
     app.add_entry(
         "Another entry".into(),
-        chrono::Utc::now(),
+        backend::datetime::Utc::now(),
         Vec::new(),
         None,
         None,

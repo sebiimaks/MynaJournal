@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
+use backend::datetime::{TimeZone, Utc};
 use backend::*;
-use chrono::{TimeZone, Utc};
 use tempfile::{Builder, TempDir};
 use vobject::{Component, parse_component};
 
@@ -839,7 +839,7 @@ async fn roundtrip_preserves_content_through_reload() {
 fn protected(entry: Entry) -> Entry {
     entry.with_protection(EncryptedNote {
         version: 1,
-        identity: age::x25519::Identity::generate().to_public().to_string(),
+        identity: backend::protection::new_note_identity(),
         ciphertext:
             "-----BEGIN AGE ENCRYPTED FILE-----\ndGVzdA==\n-----END AGE ENCRYPTED FILE-----\n"
                 .into(),
