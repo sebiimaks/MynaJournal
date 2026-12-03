@@ -1,5 +1,73 @@
+use backend::datetime::{TimeZone, Utc};
 use backend::*;
-use chrono::{TimeZone, Utc};
+
+#[tokio::test]
+async fn legacy_sqlite_dates_decode_text_numeric_and_offset_representations() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("legacy.db");
+    drop(SqliteDataProvide::from_file(path.clone()).await.unwrap());
+    let pool =
+        sqlx::SqlitePool::connect_with(sqlx::sqlite::SqliteConnectOptions::new().filename(&path))
+            .await
+            .unwrap();
+    let cases = [
+        ("2024-02-29 12:34", "2024-02-29T12:34:00Z"),
+        ("2024-02-29T12:34Z", "2024-02-29T12:34:00Z"),
+        (" 2024-01-02 03:04:05", "2024-01-02T03:04:05Z"),
+        ("2024-01-02\t03:04:05", "2024-01-02T03:04:05Z"),
+        ("2024-01-02\n03:04", "2024-01-02T03:04:00Z"),
+        ("2024-01-0203:04:05", "2024-01-02T03:04:05Z"),
+        ("2024-01-0203:04", "2024-01-02T03:04:00Z"),
+        ("2024-01-02\t03:04−01:23", "2024-01-02T04:27:00Z"),
+        ("2024-01-0203:04−0123", "2024-01-02T04:27:00Z"),
+        ("+00002024-01-0203:04", "2024-01-02T03:04:00Z"),
+        ("2024-02-29 12:34:56.120", "2024-02-29T12:34:56.120Z"),
+        ("2024-02-29T12:34:56.123400", "2024-02-29T12:34:56.123400Z"),
+        (
+            "2024-02-29 22:34:56.123456789+10:00",
+            "2024-02-29T12:34:56.123456789Z",
+        ),
+        ("2016-12-31T23:59:60.123+00:00", "2016-12-31T23:59:60.123Z"),
+        ("-262143-01-01T00:00:00+00:00", "-262143-01-01T00:00:00Z"),
+        (
+            "+262142-12-31T23:59:59.999999999+00:00",
+            "+262142-12-31T23:59:59.999999999Z",
+        ),
+    ];
+    for (id, (stored, _)) in cases.iter().enumerate() {
+        sqlx::query("INSERT INTO entries (id, title, date, content) VALUES (?, 'Legacy', ?, '')")
+            .bind((id + 1) as i64)
+            .bind(stored)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    sqlx::query("INSERT INTO entries (id, title, date, content) VALUES (100, 'Integer', -1, ''), (101, 'Julian', 2440587.25, '')")
+        .execute(&pool).await.unwrap();
+    let mut provider = SqliteDataProvide::from_file(path).await.unwrap();
+    let loaded = provider.load_all_entries().await.unwrap();
+    for (id, (_, expected)) in cases.iter().enumerate() {
+        let mut entry = loaded
+            .iter()
+            .find(|entry| entry.id == id as u32 + 1)
+            .unwrap()
+            .clone();
+        assert_eq!(serde_json::to_value(&entry).unwrap()["date"], *expected);
+        entry.title = "Edited".into();
+        provider.update_entry(entry.clone()).await.unwrap();
+        let saved: String = sqlx::query_scalar("SELECT date FROM entries WHERE id = ?")
+            .bind(entry.id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(saved, expected.replace('Z', "+00:00"));
+    }
+    for (id, expected) in [(100, "1969-12-31T23:59:59Z"), (101, "1969-12-31T18:00:00Z")] {
+        let entry = loaded.iter().find(|entry| entry.id == id).unwrap();
+        assert_eq!(serde_json::to_value(entry).unwrap()["date"], expected);
+    }
+    pool.close().await;
+}
 
 #[tokio::test]
 async fn sqlite_runtime_includes_the_wal_page_initialization_security_fix() {

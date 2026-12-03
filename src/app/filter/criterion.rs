@@ -59,7 +59,7 @@ impl FilterCriterion {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{TimeZone, Utc};
+    use backend::datetime::{TimeZone, Utc};
 
     use super::*;
 

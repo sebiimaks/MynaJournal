@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+- Migrate to age 0.13 with patched curve25519-dalek and crypto-bigint, retaining existing encrypted notes and journals with frozen old-format compatibility tests
+- Replace Chrono with maintained time and Jiff libraries while preserving saved dates, authenticated date text, SQLite representations, timezone editing, and existing date limits; remove the three resolved advisory exceptions
 - Add local Day One JSON and ZIP exports for one entry or a selection, preserving titles, dates, text, tags, and readable mood, priority and prompt metadata
 - Place exported prompts above the entry body and add `prompt` and `mood:low` / `mood:average` / `mood:high` tags
 - Add format selection to the export dialog, with explicit plaintext consent for protected entries and atomic, private destination writes

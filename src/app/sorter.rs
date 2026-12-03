@@ -101,7 +101,7 @@ impl Sorter {
 
 #[cfg(test)]
 mod test {
-    use chrono::{TimeZone, Utc};
+    use backend::datetime::{TimeZone, Utc};
 
     use super::*;
 

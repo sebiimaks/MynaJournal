@@ -160,8 +160,13 @@ async fn protected_backup_rejects_final_symlinks_but_keeps_parent_aliases_with_t
         let mut provider = JournalProvider::open(storage.clone()).await.unwrap();
         provider
             .add_entry(
-                EntryDraft::new(chrono::Utc::now(), "Private title".into(), vec![], None)
-                    .with_content("Private body".into()),
+                EntryDraft::new(
+                    backend::datetime::Utc::now(),
+                    "Private title".into(),
+                    vec![],
+                    None,
+                )
+                .with_content("Private body".into()),
             )
             .await
             .unwrap();

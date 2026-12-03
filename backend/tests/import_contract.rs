@@ -1,5 +1,5 @@
+use backend::datetime::Utc;
 use backend::{DataProvider, EntriesDTO, EntryDraft};
-use chrono::Utc;
 
 async fn rejects_an_invalid_batch_before_committing_its_prefix(mut provider: impl DataProvider) {
     let existing = EntryDraft::new(Utc::now(), "existing".into(), vec![], None)

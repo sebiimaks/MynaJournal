@@ -248,3 +248,47 @@ sample contents or third-party converter code are bundled with the application.
 
 The generated distribution notice snapshot and all eleven notice-integrity
 tests pass with these four additions.
+
+## Crypto and date-library migration — 3 December 2026
+
+All 55 added or changed registry archives were verified against Cargo.lock
+SHA-256 checksums before reviewing manifests, licence files, source headers and
+copied-code attributions. Unchanged package records retain their original review;
+removed versions leave the generated inventory. The Rust and native runtime
+versions and notices are unchanged.
+
+The age 0.13 and age-core 0.13 archives omit the workspace licence files, so the
+MIT and Apache texts were retrieved from their published source revision
+`be76859e15521b697a69a22db6dd6253027a9fc0`. The RustCrypto packages use their
+published MIT option, retaining the alternative Apache texts as well. The
+inventory also preserves source attributions for copied inversion, Montgomery
+arithmetic, Fiat-generated fields, humantime, cfg-if, and Poly1305 routines.
+
+curve25519-dalek 5.1.0 includes Go ed25519's BSD notice and the Lizard MIT grant
+in `ACKNOWLEDGEMENTS.md`; its selected licence is recorded as **BSD-3-Clause AND
+MIT**. x25519-dalek retains its BSD-3-Clause notice. Fiat Cryptography's AUTHORS,
+COPYRIGHT and all three licence choices are retained.
+
+bech32's error module and the source of keccak's ARM permutation implementation
+carry CC0 grants in addition to their packages' MIT option. Both records therefore
+select **MIT AND CC0-1.0**, preserve the source attribution and include the full
+CC0 legal text. The keccak attribution is from the exact XKCP/K12 source revision
+referenced by its ARM backend, including the implementer's waiver and the
+underlying routine's permission statement.
+
+Jiff's crates use the MIT option and retain COPYING and Unlicense texts.
+Jiff's Windows-to-IANA mapping additionally uses Unicode CLDR data, so its
+selected licence is **MIT AND Unicode-3.0**. All 142 mapping pairs match CLDR 49
+at `96e54b273d2da4ec6fbad350ba19ff23fa24a588`; the complete licence, XML copyright
+header, and Jiff generator's provenance comment are retained at immutable URLs.
+The generator accepts an XML input without recording its revision, so this is
+a verified matching source snapshot, not a claim about the exact original input
+revision. The separately restricted LDML specification described in the complete
+CLDR licence is not included in the mapping data.
+`jiff-tzdb` 1.0.0 identifies its embedded data as IANA **2026f**; its data-only
+distribution licence is preserved. The separately licensed date.c and strftime
+code mentioned in that licence is not part of the generated TZif data.
+portable-atomic-util's Arc and Wake ports retain their source-revision headers,
+the introductory Rust copyright statements, and the corresponding Rust 1.93 and
+1.84 MIT texts. These are copied-code notices, not a change to the toolchain used
+to build MynaJournal.

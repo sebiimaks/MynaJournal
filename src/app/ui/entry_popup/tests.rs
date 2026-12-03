@@ -430,7 +430,7 @@ async fn editing_metadata_preserves_the_full_original_timestamp() {
     app.load_entries().await.unwrap();
     app.current_entry_id = Some(1);
     let timestamp = "2026-10-23T19:42:18.123456789+10:00"
-        .parse::<DateTime<chrono::FixedOffset>>()
+        .parse::<DateTime<backend::datetime::FixedOffset>>()
         .unwrap()
         .with_timezone(&Utc);
     app.update_current_entry_attributes("Imported".into(), timestamp, vec![], None, None)
@@ -463,6 +463,38 @@ async fn editing_metadata_preserves_the_full_original_timestamp() {
     assert_eq!(entry.priority, Some(3));
     app.load_entries().await.unwrap();
     assert_eq!(app.get_current_entry().unwrap().date, timestamp);
+}
+
+#[test]
+fn calendar_input_preserves_leap_year_and_clock_format_rules() {
+    let mut popup = EntryPopup::new_entry(&Settings::default());
+    for (format, text, expected_hour) in [
+        (EntryTimeFormat::TwentyFourHour, "29-02-2024 00:15", 0),
+        (EntryTimeFormat::TwentyFourHour, "29-02-2024 23:15", 23),
+        (EntryTimeFormat::TwelveHour, "29-02-2024 12:15 am", 0),
+        (EntryTimeFormat::TwelveHour, "29-02-2024 12:15 pm", 12),
+        (EntryTimeFormat::TwelveHour, "29-02-2024 11:15 pm", 23),
+    ] {
+        popup.time_format = Some(format);
+        popup.date_txt = TextArea::new(vec![text.into()]);
+        let (date, time) = popup.parse_date().unwrap();
+        let time = time.unwrap();
+        assert_eq!((date.year(), date.month(), date.day()), (2024, 2, 29));
+        assert_eq!((time.hour(), time.minute()), (expected_hour, 15));
+    }
+    for (format, text) in [
+        (EntryTimeFormat::TwentyFourHour, "29-02-2023 12:15"),
+        (EntryTimeFormat::TwentyFourHour, "31-04-2024 12:15"),
+        (EntryTimeFormat::TwentyFourHour, "29-02-2024 24:15"),
+        (EntryTimeFormat::TwentyFourHour, "29-02-2024 23:60"),
+        (EntryTimeFormat::TwelveHour, "29-02-2024 00:15 am"),
+        (EntryTimeFormat::TwelveHour, "29-02-2024 13:15 pm"),
+        (EntryTimeFormat::TwelveHour, "29-02-2024 12:15"),
+    ] {
+        popup.time_format = Some(format);
+        popup.date_txt = TextArea::new(vec![text.into()]);
+        assert!(popup.parse_date().is_err(), "accepted {text}");
+    }
 }
 
 #[tokio::test]
@@ -530,6 +562,8 @@ async fn local_calendar_days_handle_clock_changes_in_isolated_timezones() {
             "Asia/Kathmandu" => ("1986-01-01", Some("1985-12-31T18:30:00Z")),
             "Africa/Monrovia" => ("1972-01-07", Some("1972-01-07T00:44:30Z")),
             "Pacific/Apia" => ("2011-12-30", None),
+            "America/New_York" => ("2024-03-10", Some("2024-03-10T05:00:00Z")),
+            "Australia/Lord_Howe" => ("2024-10-06", Some("2024-10-05T13:30:00Z")),
             _ => panic!("unexpected test timezone"),
         };
         let date = NaiveDate::parse_from_str(date, "%Y-%m-%d").unwrap();
@@ -599,6 +633,16 @@ async fn local_calendar_days_handle_clock_changes_in_isolated_timezones() {
                 "31-12-2011 00:00",
                 "2011-12-30T10:00:00Z",
             ),
+            "America/New_York" => (
+                Some("10-03-2024 02:30"),
+                "10-03-2024 03:00",
+                "2024-03-10T07:00:00Z",
+            ),
+            "Australia/Lord_Howe" => (
+                Some("06-10-2024 02:15"),
+                "06-10-2024 02:30",
+                "2024-10-05T15:30:00Z",
+            ),
             _ => unreachable!(),
         };
         let mut popup = EntryPopup::new_entry(&app.settings);
@@ -649,6 +693,34 @@ async fn local_calendar_days_handle_clock_changes_in_isolated_timezones() {
                 assert_eq!(app.get_current_entry().unwrap().date, repeated);
             }
         }
+        if zone == "America/New_York" {
+            let repeated =
+                NaiveDateTime::parse_from_str("03-11-2024 01:30", "%d-%m-%Y %H:%M").unwrap();
+            assert_eq!(
+                local_instant(repeated),
+                Some("2024-11-03T05:30:00Z".parse::<DateTime<Utc>>().unwrap())
+            );
+            let second_occurrence = "2024-11-03T06:30:47.123456789Z"
+                .parse::<DateTime<Utc>>()
+                .unwrap();
+            app.update_current_entry_attributes(
+                "Second occurrence".into(),
+                second_occurrence,
+                vec![],
+                None,
+                None,
+            )
+            .await
+            .unwrap();
+            for format in [EntryTimeFormat::TwentyFourHour, EntryTimeFormat::TwelveHour] {
+                app.settings.entry_time_format = format;
+                let mut popup =
+                    EntryPopup::from_entry(app.get_current_entry().unwrap(), &app.settings);
+                popup.title_txt = TextArea::new(vec!["Edited during repeated hour".into()]);
+                popup.handle_confirm(&mut app).await.unwrap();
+                assert_eq!(app.get_current_entry().unwrap().date, second_occurrence);
+            }
+        }
         return;
     }
 
@@ -658,6 +730,8 @@ async fn local_calendar_days_handle_clock_changes_in_isolated_timezones() {
         "Asia/Kathmandu",
         "Africa/Monrovia",
         "Pacific/Apia",
+        "America/New_York",
+        "Australia/Lord_Howe",
     ] {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "app::ui::entry_popup::tests::local_calendar_days_handle_clock_changes_in_isolated_timezones", "--nocapture"])
@@ -792,7 +866,7 @@ async fn metadata_dialog_uses_local_calendar_day_without_changing_timestamp() {
 }
 
 #[tokio::test]
-async fn calendar_date_can_be_replaced_for_timestamps_at_chronos_limits() {
+async fn calendar_date_can_be_replaced_for_timestamps_at_legacy_limits() {
     let mut app = create_default_app();
     app.settings.show_entry_time = false;
     app.load_entries().await.unwrap();

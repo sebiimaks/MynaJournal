@@ -668,7 +668,7 @@ mod tests {
         provider
             .add_entry(
                 backend::EntryDraft::new(
-                    chrono::Utc::now(),
+                    backend::datetime::Utc::now(),
                     "PRIVATE_STARTUP_TITLE".into(),
                     vec![],
                     None,

@@ -1,7 +1,7 @@
 use super::*;
 use crate::app::test::create_default_app;
 use backend::Entry;
-use chrono::Utc;
+use backend::datetime::Utc;
 use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, style::Color};
 
 fn fixture(content: &str, wrap: bool) -> (Editor<'static>, App<impl DataProvider>) {

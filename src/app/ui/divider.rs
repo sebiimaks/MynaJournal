@@ -242,7 +242,7 @@ mod tests {
             let id = app
                 .add_entry(
                     "Journal".into(),
-                    chrono::Utc::now(),
+                    backend::datetime::Utc::now(),
                     vec![],
                     None,
                     None,

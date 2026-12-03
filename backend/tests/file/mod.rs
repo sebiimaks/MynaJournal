@@ -3,8 +3,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use backend::datetime::{NaiveDateTime, TimeZone, Utc};
 use backend::{DataProvider, EntriesDTO, Entry, EntryDraft, FileDataProvider, FileFormat};
-use chrono::{NaiveDateTime, TimeZone, Utc};
 use tempfile::TempDir;
 
 fn provider(path: &Path) -> FileDataProvider {
@@ -108,6 +108,33 @@ async fn editing_title_date_and_content_keeps_the_filename_and_created_timestamp
     assert!(after.lines().any(|line| line == created));
     assert!(after.ends_with("No trailing newline"));
     assert_eq!(backend.load_all_entries().await.unwrap(), vec![entry]);
+}
+
+#[tokio::test]
+async fn legacy_file_preserves_offset_creation_time_during_date_migration() {
+    let directory = TempDir::new().unwrap();
+    let path = directory.path().join("legacy.md");
+    let created = "2024-02-29T22:34:56.123400+10:00";
+    fs::write(
+        &path,
+        format!("---\ntitle: Legacy\ndate: '2024-02-29T22:34:56.123456789+10:00'\ncreated: '{created}'\ntags: []\ntui_journal:\n  version: 1\n  id: '8f86c7ae-c1a0-41ea-ad9e-86f3acd90fd3'\n---\nExisting body\n"),
+    )
+    .unwrap();
+    let mut backend = provider(directory.path());
+    let mut entry = backend.load_all_entries().await.unwrap().remove(0);
+    assert_eq!(
+        serde_json::to_value(&entry).unwrap()["date"],
+        "2024-02-29T12:34:56.123456789Z"
+    );
+    entry.title = "Edited title".into();
+    backend.update_entry(entry.clone()).await.unwrap();
+    assert!(fs::read_to_string(&path).unwrap().contains(created));
+    assert_eq!(only_journal(directory.path()), path);
+    drop(backend);
+    assert_eq!(
+        provider(directory.path()).load_all_entries().await.unwrap(),
+        vec![entry]
+    );
 }
 
 #[tokio::test]
@@ -563,7 +590,7 @@ async fn retargeting_a_directory_symlink_blocks_writes() {
 fn protected(entry: Entry) -> Entry {
     entry.with_protection(backend::EncryptedNote {
         version: 1,
-        identity: age::x25519::Identity::generate().to_public().to_string(),
+        identity: backend::protection::new_note_identity(),
         ciphertext:
             "-----BEGIN AGE ENCRYPTED FILE-----\ndGVzdA==\n-----END AGE ENCRYPTED FILE-----\n"
                 .into(),

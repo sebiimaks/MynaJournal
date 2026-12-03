@@ -74,7 +74,7 @@ fn setup(
     });
     app.entries.push(Entry::new(
         7,
-        chrono::Utc::now(),
+        backend::datetime::Utc::now(),
         "Journal".into(),
         "Saved journal\n世界 e\u{301} 👩‍👩‍👧‍👦".into(),
         vec!["work".into()],

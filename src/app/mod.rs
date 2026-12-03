@@ -5,8 +5,8 @@ use self::{
 };
 use crate::settings::{ConfigContext, Settings};
 use anyhow::{Context, anyhow, bail};
+use backend::datetime::{DateTime, Utc};
 use backend::{DataProvider, EntriesDTO, Entry, EntryDraft};
-use chrono::{DateTime, Utc};
 use colored_tags::ColoredTagsManager;
 use filter::criterion::TagFilterOption;
 use history::{Change, HistoryManager, HistoryStack};

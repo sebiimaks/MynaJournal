@@ -91,7 +91,7 @@ async fn hidden_screen_masks_entry_text_preserving_metadata_layout_and_popup_pri
             for entry in &app.entries {
                 let expected = entry
                     .date
-                    .with_timezone(&chrono::Local)
+                    .with_timezone(&backend::datetime::Local)
                     .format(match format {
                         EntryTimeFormat::TwentyFourHour => "%d.%m.%Y %H:%M",
                         EntryTimeFormat::TwelveHour => "%d.%m.%Y %I:%M %P",

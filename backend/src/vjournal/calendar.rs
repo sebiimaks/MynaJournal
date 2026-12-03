@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::datetime::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use anyhow::{Context, anyhow, ensure};
-use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use vobject::{Component, Property, parse_component};
 
 use crate::{Entry, EntryDraft, ModifyEntryError};
@@ -192,7 +192,7 @@ pub fn apply_entry_to_component(
             Utc::now()
         };
         component.set(Property::new("DTSTAMP", format_ical_datetime(&stamp)));
-        let mut dtstart = Property::new("DTSTART", entry.date.format(ICAL_DATE_FMT).to_string());
+        let mut dtstart = Property::new("DTSTART", entry.date.format(ICAL_DATE_FMT));
         dtstart.params.insert("VALUE".into(), "DATE".into());
         component.set(dtstart);
         component.set(text_property(
@@ -222,7 +222,7 @@ pub fn apply_entry_to_component(
     }
 
     // DTSTART <-> date
-    let mut dtstart = Property::new("DTSTART", entry.date.format(ICAL_DATE_FMT).to_string());
+    let mut dtstart = Property::new("DTSTART", entry.date.format(ICAL_DATE_FMT));
     dtstart.params.insert("VALUE".into(), "DATE".into());
     comp.set(dtstart);
 
@@ -435,7 +435,7 @@ mod tests {
         )
         .with_protection(crate::EncryptedNote {
             version: 1,
-            identity: age::x25519::Identity::generate().to_public().to_string(),
+            identity: crate::protection::new_note_identity(),
             ciphertext:
                 "-----BEGIN AGE ENCRYPTED FILE-----\ndGVzdA==\n-----END AGE ENCRYPTED FILE-----\n"
                     .into(),

@@ -1,5 +1,5 @@
+use crate::datetime::{DateTime, Utc};
 use anyhow::Context;
-use chrono::{DateTime, Utc};
 use sqlx::FromRow;
 
 use crate::Entry;
@@ -56,7 +56,7 @@ impl TryFrom<EntryIntermediate> for Entry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
+    use crate::datetime::TimeZone;
 
     fn sample_intermediate(tags: &str) -> EntryIntermediate {
         EntryIntermediate {

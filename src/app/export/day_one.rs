@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, ensure};
+use backend::datetime::{Datelike, SecondsFormat, Timelike};
 use backend::{DataProvider, Entry, Mood};
-use chrono::{Datelike, SecondsFormat, Timelike};
 use rand::RngCore;
 use serde::Serialize;
 use zeroize::Zeroize;

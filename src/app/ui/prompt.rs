@@ -104,7 +104,7 @@ mod tests {
         ui::{ControlType, Styles, UICommand},
     };
     use backend::Mood;
-    use chrono::Utc;
+    use backend::datetime::Utc;
     use crossterm::event::{KeyCode, KeyModifiers};
     use ratatui::{Terminal, backend::TestBackend};
 

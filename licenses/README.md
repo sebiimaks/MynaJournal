@@ -58,6 +58,10 @@ archives, including bundled zlib 1.4 and Rustix's copied libc attribution.
 The Day One export update adds reviewed archives for `zip`, `typed-path`,
 `crc32fast`, and `constant_time_eq`, with ZIP compression and encryption features
 disabled. Their original notices and published source revisions are retained.
+The 3 December crypto/date migration reviews 55 changed or added crate archives,
+including age 0.13, the patched crypto arithmetic, and Jiff. It retains additional
+copied-code notices and the licence for Jiff's bundled IANA 2026f timezone data;
+the Rust/runtime inventory is unchanged. See `REVIEW.md` for the specific grants.
 Declared licence metadata
 is preserved verbatim. Selected licences additionally account for bundled code
 and data; see `REVIEW.md` for the `finl_unicode` metadata mismatch and provenance

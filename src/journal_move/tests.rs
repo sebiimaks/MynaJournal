@@ -59,7 +59,7 @@ async fn fixture(backend_type: BackendType, protection: u8) -> Fixture {
     let entry = provider
         .add_entry(
             EntryDraft::new(
-                chrono::DateTime::parse_from_rfc3339("2026-10-28T02:03:04Z")
+                backend::datetime::DateTime::parse_from_rfc3339("2026-10-28T02:03:04Z")
                     .unwrap()
                     .to_utc(),
                 "Original title".into(),

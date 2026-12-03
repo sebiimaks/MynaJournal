@@ -1,0 +1,276 @@
+{
+  "cases": [
+    {
+      "date": "2026-01-02T03:04:05Z",
+      "encrypted_record": {
+        "content": "",
+        "date": "1970-01-01T00:00:00Z",
+        "id": 0,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBOZStwc0wxQ2xKRFZtRkxs\nM3ZTKy9rdkxSRXpZSkV5TVpiNzVRaGpUVUJJCjFZLzgwZ1NqRHY1RUpmU0kzMDBk\nb3NpU3JmcDE2MlJKOVVSTXFNbHNiSVkKLT4gNk1+JUgtZ3JlYXNlIDBWWEsmIHxB\ndV8gJVJCX0F9aQpPTlUKLS0tIFZKa0JJclFDUVpQUDNlK1ZsVFZCSGZ0Q0JsN1c5\na1YzNGtIR1Jia3F3RDAK2LUj3/N+FIa7SdTXLrtu10svOA282kFRcl9Ss5I/lzxx\nimM0OZYdbVoGuP0ELJsMl9tkTBfKnZK9tefl1UXThKR0RTx7VbzntlHK8h+9uZsf\nlF1WCbD8MJOdfhfnsOaVVOAOK6uAE1RthKnx1xXjZYSbLChP9ddxa7XLX8LhuJUj\nx2VLo+I4qGqleMLXofXif5ViV9nYQ59MzQfzTTeucPYXtE26NasLjoa7Hn9eWdji\nv6lDhKy62rl7nq99qBJ6WOoOYrUww8saRTNq7jF1ADQuyoWDHU3Kx8Pw0dtBTu9A\n2b0EQVW1axOQ7F2VXpczx1NLHDWX53enAMeHk2dYBEGU++k4o2YTEUnrWKSy5MGg\nNLaRnLMdofTL9iGk/v994X6iVpYkYU+XWHlN8EsOwKiUbWlmwy3BRV0BBbEbX3H9\nvUcuTkjth3X0KE92YXgJhDwxrMHsnmlY/FPNw4a+DdV9YGrNHvLKGn0Ou7Q+65FK\nzKqBdXHyBFbdFX8pEtnVS6IUvL5IdBwgnK9bVJnrfkl7s4arafGh7d5Zl2/PaNmO\nt4PSfvPb593xJfF+C53ucS0l31EK+YXR/HZRQnBDc1TaXSnAaNDXvoeEuJtCIu4Q\nfiav5a+c1R51LQ7KXE4xUPlACbc3U2CeHYwb6JqmhablMR+3jaS2YirxehPzLtUN\nT01L8dea0yblkcxl9F1yRbq2DBV30hUYYxPIfaYnWIq62j+3D4zBLP6yTJc99K4a\nQo5+n2voNsd+rGw0NJ/7NoygtOfHF+6EnSMswm3D3Bj3EEL8G7EMG6uKT1Jb7Wx1\n0aIeMarPjCyuGg==\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age1833gw3wj459vjjdr97x3hmjrtlu8zct6eqem4k0y7tzkmx7lccksnpjavx",
+          "version": 2
+        },
+        "tags": [],
+        "title": "Locked entry"
+      },
+      "expected": {
+        "entry": {
+          "content": "Synthetic private text: 日本語 🦀\nSecond line",
+          "date": "2026-01-02T03:04:05Z",
+          "id": 0,
+          "mood": "high",
+          "priority": 6,
+          "tags": [
+            "fixture",
+            "tag,with,commas"
+          ],
+          "title": "Synthetic legacy note 0"
+        },
+        "native_metadata": "native metadata fixture 0"
+      },
+      "protected_note": {
+        "content": "",
+        "date": "2026-01-02T03:04:05Z",
+        "id": 0,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNjcnlwdCAzc0NxTWlvNVFNS0p0Ujlu\nS0tPZWV3IDE4CkJmY1ptYWo5S0pBeVFzTkx0Z3d1K01NNzFWN0dBMGhjOHcyOG1C\nVkhUNWcKLS0tIEdOMWlDNHpZWkwrVkxVZDZjSlV4YmZHN3UxVWc1eHowU2Nqa3Zw\nRjB6cHcKSYw8TXVBel3iooFQi+FLyildTp2hPu6/wCEL0biw8GtYNLJslZRip6gW\nphgGFsEFCbxohHUI0i22VLBTk7btCdFYF5ZSKyRlw/iha+jCgmA9gH3Wfx1f/TXh\nhYzq1GGbFMPoBmCBvmLBJHMlXRcw0H4krqovMuYkd/RILrWLvD1VBnkQciY11qTZ\nPdROx/W4uB5lElJ8keYt7+gNvaxqHo8JX1UjyyRCk26MaBQZoYDr5IaMx2GL8ltG\nskNhYOd5Kjtl/7KOuRiClsrP2IbTeyrRy64bAd9T+S1yS5du6rP6Duxcj5uESAAq\nzXwOks62CQICE75HoI0fzjU2IEYcSEYGgE/mjwZoOOC2GTKunddAfznjWhc3gROI\nkQFALEMRjmkYUB3U4yS8bq+GUAL+ZlMXO7N3TzxLQX2FpQACf/rr3Nv926WhHQPH\n5hma/gn3kJeEkViLdXh0cMDBgmvM9XD3LwYYAY8+tBwnYs6r94b3WhBZIBfXSc8G\n7Z1QtoEtZs70KcEEsscv7lLp65uKEVH+yHX1Hg==\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age1dcwa6n7nzs48j04uj48v6ecr56naqdt95td9h53fttwd4hzk9d9qv04jmx",
+          "version": 1
+        },
+        "tags": [],
+        "title": "Synthetic legacy note 0"
+      }
+    },
+    {
+      "date": "2026-01-02T03:04:05.120Z",
+      "encrypted_record": {
+        "content": "",
+        "date": "1970-01-01T00:00:00Z",
+        "id": 1,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBQL2JxeEsvOUlCVXdJR0lh\nMEQ1YytQUithUGtFSENXclNIQWJqNjhlS1RFCkhoRy91VzEwWDhKUlY0Q3prMXVW\nNWcxa1paaUh1WHpvdzVsRzFnaWVHSTAKLT4geD1RSnwtZ3JlYXNlIGROc1tPRno/\nICp3PDgiIDYKbXVpOQotLS0ga3ZzWEtNVmM0ak9qQXdvODFOZ2JDS2paVkJqRmtk\nUkhacjF5MEREUGJMbwo+A8eaAbvk+NGzsL80B5WRVr+MRcO4eIdASyT0RyN1a4n9\nQ2dNia2MCVf9apNbpavjrCqbJahffDZP+J21UTIqJCGuWw4vFsnRORQPWfH0/Syz\nN5ZstDRRtJBDg4Ac2LCFWPsS3mEjVToSPR+xFT8gr+OYq6yiBJ4NY+HTMwQQG9Ag\nJUigJftdgk4CxzKsgcqdldLgmP1Aq6Evzuc5sUZQOzdtRKdcWq4U6WyV0FsurYNj\nrYCvU5dE/9P/wj3/VzxZxoPJtw6fZJ6QgdAN5PNNLRNEQ/fj0OOU6gdGVCMtBjZc\nuAGRT/JRgzW6pwR9SFLy2KGz3NzcfVgys24LmFSoUHfeDUofd2q8QPsHxq6K5VBp\nF3sHXlKta79jAj+XFgLH3EOLzQp0kR1prCQ9jF6hd23jZV68/xUK7DqFqRDOX0JP\n1Iy8GoEZAcGaUUfTF16KZpTd5w5Gbvk7f+6dgkbPA54PyIkF6PdL4CjJon/4ydLJ\ngVMB1uJgBC5PflBBy99BBps9RdAsH+/qtvVcTtrAevwRT3jkwE/a1bIRYMV/nn8z\nDVzydwzq/zdHm45ZUcKknnItfSHzGL+0PC/bfQDRyeSzwZDxXNk3xqr8MyYcmg8E\nbKE1rDAaMfZlm6yb+FIiXw+NBLFkMyNfUwKqhqD6zqr84k3mTBN6SN7iR0Kyejtw\nX4pVMazkVEuZ8GA8j4kIIOGrJvy3NJDp/KfUNsZHpzmUvhMII7HjrCrFgIdu4zaZ\nfq0Y5o1eKPRjiWqLF1GmevQAS1DGFe3bQ0mp5fTu7oBLtmVIEa4fCn61Hi+NRUTw\ndvi2ppGdqOYhiM+B+qn3Ep8=\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age1r8cja3ns8ysa2hmxkzvuve3kw95vyql0me97ghrhu8hvygsd2vaq54ds9f",
+          "version": 2
+        },
+        "tags": [],
+        "title": "Locked entry"
+      },
+      "expected": {
+        "entry": {
+          "content": "Synthetic private text: 日本語 🦀\nSecond line",
+          "date": "2026-01-02T03:04:05.120Z",
+          "id": 1,
+          "mood": "high",
+          "priority": 6,
+          "tags": [
+            "fixture",
+            "tag,with,commas"
+          ],
+          "title": "Synthetic legacy note 1"
+        },
+        "native_metadata": "native metadata fixture 1"
+      },
+      "protected_note": {
+        "content": "",
+        "date": "2026-01-02T03:04:05.120Z",
+        "id": 1,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNjcnlwdCBUbzFBdzJJcnJkUENGNjdY\nelNNNjNBIDE4CnZsQlZiOFc3V2taNERYcmE5ZFRTUVVaemVaQ3BhMWJnZDNHMWlU\nUWNBaTQKLS0tIFpaVDBUSXUyeUcrWitRY1VBYllNTm9VUmFxMnl4aVMxdXZ1SW1k\ncTlVSFEKI4mTZYljnIa/bhHXYUPsqPMoLd0GR8eeOkV5U8GHBeiyQ3LbL3Jvf4d1\nyHrh4L7bIcZuI5uXqcUsWh3C+OSNVzZ/GyU3VZ9WgycbN3d7urjdIjR23Eyp7YVC\nSMaQm0qmVXYV3IDtiX3TRB9kuEMFm89EQxCveRPXfdV+wrG7nNO/cvok79zzCYG+\nJva5Du1ZtBL85vQq2DcCASSxYsDZRb/MhGwfD1VnFz1wqVehYOIZcpSkQ9PQUwd6\nicVDdHhXHMm/TOGHRYMDjlOUZRkVbGzRP2us8oriJWbi15s2yEC9idMUahhZGtEi\nYFqRcBoXdUTgYpCN/dnbygMnHCKXxPtlEBtluqPs+t62W4YA+r97ruC2tzP8aCcW\nG3CTL0A3RWwobBi36rrC7CbKXFTyBb0JlFrx89yH92qbBkM0dOLbhe/IhQCx3awh\nMcrxh5sf4jCRmNXFGcSAlzCQ/3GpSPFSm/UOXM482qUtKVExvZzeNKxui/gyPs5H\n53jhS0wU1U1euj/bn9RIxw8oqolIaW9stM+WO72OGm0=\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age1cpxat5h4gc3rk6jcsl9u0sz4chdnv0xw7wty7gftzjdkdp2z4c9qhdnfn2",
+          "version": 1
+        },
+        "tags": [],
+        "title": "Synthetic legacy note 1"
+      }
+    },
+    {
+      "date": "2026-01-02T03:04:05.123400Z",
+      "encrypted_record": {
+        "content": "",
+        "date": "1970-01-01T00:00:00Z",
+        "id": 2,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBuNlhDcVBiR1NSaHNpWGJM\nV0czR2VWN214b09xVlRtZm1Fc0VHYWJxVXdrCjlTOG9TbXFNNVVpaXI2amNuZklQ\nYzFTNzJmMFJyMDY3aWpkRWpaVW5NQ3MKLT4gbEx6LXFnLWdyZWFzZSB4eHBaaSB5\nbTFtTiFTIHdFIGQ7XD8wKjxYCkR3VW5YSks0aHpMWHZhc2pXNVVxOU1rL0JDc1lI\nL085Ti9UUi9CMVRFR2JGQlJHM2RMWWQ5djZuK2FMQXVUSngKRXBwVlNGaDUzQ1JF\nTmFjblZoNW9Cbm1FRmcKLS0tIGgzeEllbC9XSXJuZ2tDQSt0REFJSHlNMjlnOVRn\nU1g4bzlEMUovZ3U5dVkKtc0bo8u25vUpSjVkewsb7jQfKslbkHz2WEB23o3xckQe\nK0cgmjCx8ykjE/VO6vbAg6IU/vmVmr94DbqIdbqy+ez1+vUpQU3tSSOrKulp8YBo\nOwPygjtk8cORKtD1tATmxOZb0HroDglWBX5Wk0cFFAal+EdRZrTqi4OLr/zE9KH1\nZ61Y4ilcyopbavXAIEI0m6CzMxgEyW81acjfaXIN/hIAcBn7gNj+u8A3RnZPMoxO\nS8iW7LU5gDJHnntVekFUeU4fSpmmZtmxGy8+OTJoP89jBijP+fjW3+HbcGfyhoTn\n0KMj+oxH443AG+eIo7XFfcxFHR/GLvJs0TGmSSW4RA/kqCWaFo9vWOoTDc8vOQjy\nYfGLdnxaMiay4Zyq/5ypkLCjLIuOfqFyyjXq0iLb6FgNss09ODJl1b3pZI52o3WT\nIUI2QcuKjeizibw5yBWEG3d+BmFqeiXHKN++LpmAw7wKv8n6PSgCZ+CQVs2yO/EI\n9i8n4z9e46SFWw8x1MTm1JjMBi4RhHC7ZZyTqz0mV419UxAe9qhSqRBCG0INYyXQ\nVmw3WmIZifi/1mjF5rG7j1cTEZW++A5rtVqPrCZ0VxVbg99m4VN6b0IalazwsJ0A\n13VTkfT0K/m1mWFNfoaIOFi/uIYnRRam/3KazUOlaNs4cR+wRJuamS+Zq6Yt0z7m\nxVM7o5+WgpL9ednKF7ivagSYxShhw3C4nTbf5+trIdd49ENyO/fterfyQKaK6F1k\nBJ/IrkePDQD72ZQN5RwIP+OOktt0VVje8clvASUNPApJRk+ARlbBgSfFPuMHr+Bg\nTqbHFaR+lTUKfpVqmafR77mnRg==\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age1xlmz45cdgf4dawglkyds0hdx9ve82vyfjzcdzx05dwerjdcreaqs5k3h6z",
+          "version": 2
+        },
+        "tags": [],
+        "title": "Locked entry"
+      },
+      "expected": {
+        "entry": {
+          "content": "Synthetic private text: 日本語 🦀\nSecond line",
+          "date": "2026-01-02T03:04:05.123400Z",
+          "id": 2,
+          "mood": "high",
+          "priority": 6,
+          "tags": [
+            "fixture",
+            "tag,with,commas"
+          ],
+          "title": "Synthetic legacy note 2"
+        },
+        "native_metadata": "native metadata fixture 2"
+      },
+      "protected_note": {
+        "content": "",
+        "date": "2026-01-02T03:04:05.123400Z",
+        "id": 2,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNjcnlwdCBoN3ZNYmc4M1c4bDlGcit4\nNko4WFRnIDE4Cklvejg3Um1TR2F5TlFvL01abU5FU245alFTRXlqV1F6c3lpY29H\ndGZieGsKLS0tIDF0UmZmSTB3dEZhUUZmR3FIUkFrK3pyOVY2QjJxbTZqSjQ3N3Jj\nd2NUM3cKTyfcA6zn4QyXTPXyqSZ+9kZIR/fkPmuz+Kr2Y4sM2bcocZgPv0llMjL3\nMP5ZdOn+qNRzaSf5WWH8ME32r0854nqqH7XVYn4Fpg7GLB0q2ksJT353s3WXSmB6\nk9l5p2IvuIprAL2/Ca32tzAR3GGrvRATA1/ctiYZDMW2Cr8geoJfwdYivW+R/iAA\nAxKYeECyB8yrdk7YZKrQyS1My/hxOuIapcTM9AVGIOzR7CbOFPg1CLaLZ6SityjZ\nGCHFxZD+cXwu1Yh/Aw5EioDCIXnybZcigfmo1kwpFTuQ8x9VgBPCQONKrUXGBjvZ\nxQp/EKw/qn99XY4j3C6NSoMQuS+bvqzmXA+3mDn0hkbGR3kx18jeWtqbKWX+SUn6\nL1EL7sgjHBkCDco910XGPb/KdVATgOOBJudDyxssRJrJioByw7RyIaQ7maU6I0Zy\nGjGwV6NGyNAFd6vaPTBmqV60MD9s0Ytd+lNFkXEbqQ8fGwMcbPyPhrE/wFyK9ygu\n1bOcCwEs8xjSLOP6lOUe4L6IP7d3MtadIiN5RHzTm4yln/8=\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age1zw8a4q32sf8xxwzvcwywtf54huuv4l8pcshzepr6k0wyz3lhycvsavvxjp",
+          "version": 1
+        },
+        "tags": [],
+        "title": "Synthetic legacy note 2"
+      }
+    },
+    {
+      "date": "2026-01-02T03:04:05.123456789Z",
+      "encrypted_record": {
+        "content": "",
+        "date": "1970-01-01T00:00:00Z",
+        "id": 3,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBGb01Ud3Y0OTV3RE54M2Zp\nQ2M5elJSa2ErOXZhQ1FtZXBtWC85R0dtclNBCmsyaDV5RVJFYm82eGs4ekRXaG9J\nRmhhUjhuVTFtL0tOb21DT0ZaUnp6eTAKLT4gcW4+LWdyZWFzZQo4OENDN0kvZAot\nLS0gcGVFRzc1MXJjUkZCcnJGOVlUZXNYLzZiamp1WGdOMWUvV3BxKzBaVG0zawqg\nXOIrSvrZRHnYVopxJceI6bENVjQLbVDSKekQKo49JUiLDNMbdIhg6rhB1gm06Ts7\nexMr6qn8nSiIObYxmUawJOiKJfKinJW30Sqx3exCuNej0jRghuLs8cnUnOzLiQMR\nLfeghpyBy/DKZcnZ8JnvD3vLizemmTYGEcHz2XQlTdygRdLsx5TeQxPEU5FinpDW\ncYjGHckxSexDFmOYkwwVBS+Tpbxtg17RlWmUeoFCZvOHDCMfTL8ziNJhaBBKwgk7\ngeduUUIKzleG7L+1PK7lS53n6XARQDwhWYvWHSOZDZg6zdHd/zIIaNDmr3238K2a\nDO0n8vtlKJdccoiIfvxYnZlIJdiT7+ALYJ8iujQ/srQGjlyilRM/OjrrNHql+Z03\n6Cf/79DiW/5VYCAIuQpimBoimB/V4bl84IFJQ7DklvY6eRcHsJ1HgqjqD2HxELyr\nD8BQt398CKWuMec4QRQmFHOFCR+HsnhORMd05FGhXtVz13oPSho5YupWTvHaZZKc\n1TFTSwlY784ZnPu01De/KIRgDZa55xT07ibH7ViuH/BOAiPNJo1k4D41En0xz7W8\nlsaJqo4FIDyStYfuNV9zOJj8D+wC28ivK48yw+VRJiG+shJghfTEjTmkUc5FFaL1\nHEPTWIBxRJWmCJXSXXzGW9ODL5rmmJTUAI1MeNG6LIdcbxxccfrT8cK6z6Ihwi46\n4GYmfRiXVOzSdeB4/t/88uTqhTGJHTrAOHJepjq9SoY/ziN4oM+ljfQw5jVXN/4U\nUOZK34YFbu295xXjiom66j43nSt2h1nMBDR46iOTcaiY7lSd2YtX5uev60kG/8sg\npNY=\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age19wlay0rnlu2s2gzsle8px83fzerm7zkl0xynyn8rm97hdywq2e3sp4xjy0",
+          "version": 2
+        },
+        "tags": [],
+        "title": "Locked entry"
+      },
+      "expected": {
+        "entry": {
+          "content": "Synthetic private text: 日本語 🦀\nSecond line",
+          "date": "2026-01-02T03:04:05.123456789Z",
+          "id": 3,
+          "mood": "high",
+          "priority": 6,
+          "tags": [
+            "fixture",
+            "tag,with,commas"
+          ],
+          "title": "Synthetic legacy note 3"
+        },
+        "native_metadata": "native metadata fixture 3"
+      },
+      "protected_note": {
+        "content": "",
+        "date": "2026-01-02T03:04:05.123456789Z",
+        "id": 3,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNjcnlwdCBRWi93QUZzZUFFczZ2blBZ\nekFxR2FRIDE4CnpkNyt1dm1SK2pnTWUvVkh3ZVlocmVxRkp4REV3aHBTWi8zZWlU\nOXJlM1kKLS0tIHphUUhmVitLRDdZQjg1eVdoN3Zkbkp4dERrcVlZTWV0YVozLzA1\nZGNXRncKkzgxVB/s76hhpMZF16+4/9LLQG1Loonk50MSHYcbbUW4ZBqNS3Fmfc1Q\nC4xklXsBY8eXbaeM0ePXkImONVOzgp6mjxf74uj3EevkumVZafXhvcQdNVYKuo17\nqo57CJAWDWT4AP7CNYr/iBs6EujR/QDazE0bNxa/fb/qH6le6Ek15SWDenKTUwVS\nkZZdpOaJzcFvOtP2P1idz4+9NcTJcU3Y7sOYn468AMA+aydN0r3DZqYLMvf/tikQ\nPZ5w0jRYqH/zr7g517YE87vRZLvDyqd/hHjNLyHwcjfXQaejIGEQKucnCVGcmaMu\nubRamAcJPNnuCGVThCVrXBbdZ5l9fMXA45vvvu26uSxjyYiwlGFFpBsaQ8X/AdxM\nWMCvAKDt98vAZGByDCJGbKHEy2ZTlrg0k0B5mIu1bweqYPz+mT4h2dwtM+Ahc00v\nq9dykOv3QynknJ01Br8fciKHC4obkpuZqFvrYtI5L7uEeko0SmZYc2I1NA1D9c+x\n9MZ5taeEVm06Z4uIo39QMCnwRXpTbcBDTGhYHBYpiSzdb3yRqlQ=\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age1966q42l7squ9k4l4caer5pdmfvnxeffwl8gvjafxrtnp60d7tu3s4rlgf9",
+          "version": 1
+        },
+        "tags": [],
+        "title": "Synthetic legacy note 3"
+      }
+    },
+    {
+      "date": "2016-12-31T23:59:60.123Z",
+      "encrypted_record": {
+        "content": "",
+        "date": "1970-01-01T00:00:00Z",
+        "id": 4,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB1MmZ1bkttTlBJcEhYY1Ur\nbjdsbzNmQTZnbzdTSzZ4K2E1TksyemtFWmtrClpmLzcybXJGSlMvNmFabXRkZDJp\nZlFMdTJZMDQrMmdOcG9tdy9vVHpMUUUKLT4gbSNCLWdyZWFzZSAuKyw3JDtrIFB7\nfD5xWApQaE9Makl0QlM4VHhRMHlsS3gvYXdvZWczM3BLSXZoQVBRYS9RNEJFSlZz\nSkVYRFIvdwotLS0gbkFaalJoVkRoeHNaa1RwTVZielVvSk9yL0k5UlNDM0NySGtW\nRDdua3dMVQpkELwf0PC24XnMR9kykWD3rUTeBFb4n9YEPljItJ/AVe32gTT29f1N\nw1xZrAo5eaaGikoiUSei+CfRutsacwRhIJBlCzjLmsb4GnHlsfnodS+uapaAD+te\nEozCVLZFEdfdK43cSswJXrmE5mXR6AsgeKi7DoiQ93L3N1RE07mKi4wlXCqGER5z\na8P6n09I778FiW9vqMzm0dbYpxnqK8UU00nLQIv5Rj+1UBuQC1AAYW6irZEc+Glf\nPCpRgOUKtVpBw8UQLzJ4uF/1IiS58t6Do3Nt1a+Mwpta8qZQwDdSLvJAc+r19soG\npGPtzJacebY30Etnosvbea3DYJ8MO48PBeFnmiKmO9NkxkppDUOVGtDw05TOA3DD\noBfO/aAmRhsVnd7QLwnYDafibHFoT0haqgB7UDd+SkZjCSS3eglnSJFuLprfkCvT\nz08qeNbuCpQzaModxxb0tLN6yq7nCu31kwb2u2IW3IzhwA5epNqwfh1t77fP7G1j\ney5TBkC1HHp3o0qcz1H5u2CfeTYhn+wV+LThkWy2aDUCe/VWOMEkk/gemAoB8XAx\nYlaOkhUZlGhyGmEQIcHdnn2D+skFuQAJOHIqUxmNJ+9LFpxjsw17brM1OU+2qUOf\nDUAv6Jy6eYQgb2PBzcgygXIWv9FUgpxgRM2cbZbTI+iV/S/Nv/jMN6MmnsS0ZO+T\nOc7vMpbsX71AIKj81BZrxlkObSMBXgx8bp5bEwxeY9xkR4hTUIWOlDI62miv0Wpz\nnPbeEv/VHrNr1vUGq0xNxWeArtekSVsDbjtFflKgSBGnEedKrli/I0J1nTJupfWx\nBSAeRCotc0klg138y0sGAA==\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age1x50pr9kdrqnwpheaz83kpx6hmpvtchzljkptpa502ytmmpm9gdnqxy0hvm",
+          "version": 2
+        },
+        "tags": [],
+        "title": "Locked entry"
+      },
+      "expected": {
+        "entry": {
+          "content": "Synthetic private text: 日本語 🦀\nSecond line",
+          "date": "2016-12-31T23:59:60.123Z",
+          "id": 4,
+          "mood": "high",
+          "priority": 6,
+          "tags": [
+            "fixture",
+            "tag,with,commas"
+          ],
+          "title": "Synthetic legacy note 4"
+        },
+        "native_metadata": "native metadata fixture 4"
+      },
+      "protected_note": {
+        "content": "",
+        "date": "2016-12-31T23:59:60.123Z",
+        "id": 4,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNjcnlwdCBYZi9BRkprdXdkVytaV1lm\nRFhzbmtBIDE4CkJwWGVuTjZNdDAxOUtrWFpuZDNKbmZvczdYYjhZM0xiZURJQ1Ra\neHJ5OWsKLS0tIEVTNUV2YlBMQ3p4YXdDdjROU29DOEszMnJJZjRsUHZPS2ZNZEI5\nbG1WU0kKh/ZaVYQ7cTTGI11hhbogONpHnx2RrmlYKdvvk+NiTDsmplzYnuoCJypb\nBUGy2PZv25BoEddmDT49g/3MyZM6ktPVsVsDpweDMstdW4qDUOFy+seSzitcoYw2\nmBapPvU0Qf1JxeTgxMJfPok+0mlQ4lvqESutXPgEYBd885XAgNuetb5HdPyzSvQB\n8H2Zffr3G1d68FpwLZcPVeKliI+BNHGJ+P3J0wawXQ6xZa4UgfjrQt+BQRy9DA0L\n6efNtnpPXwvW0ogwSWxC8L08/wZTrxeMtAAAoS24vaoZWUrKQA3KDU3yXHDMOUPU\nUnfBli3WzaNNPeeTWjO0YKYiAKtMiIIyibiIW2zQF+JW4kpPIitQSaX+9Xrlco3Y\nU17ZRViRhgLhp5s+42WrC/tIfxkovISSKu5Ib8yLeoiUKSASHviDvgCwR4Egrcb9\nT7X5tl/AP62DFZ6Zaen+6f2aihFoTcbUOi/bei4Bd+s+B8KWEtIO5PsZjO7brQME\n5cCXk5Ou68yZ/vbmHLMRNJZXsgjTGSWV2o/9Ytn3Vdg=\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age1ejsc5ejd6kyyhrq8whns76fcjhzywg0lcw4m22wsqvumpe5z4qhq396d2u",
+          "version": 1
+        },
+        "tags": [],
+        "title": "Synthetic legacy note 4"
+      }
+    },
+    {
+      "date": "+10000-02-29T03:04:05.120Z",
+      "encrypted_record": {
+        "content": "",
+        "date": "1970-01-01T00:00:00Z",
+        "id": 5,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA4MmhOTDN1VlJsaGZwM3RM\nNWZyVk1mRExURzBMTGxEN3NBaE9NQ0lSN20wCjZVUlRtcUgvS1pnK1pRSlFxckcz\nNUFjVFV1YS9taG5Tdy9DcFJoZ3l1eEEKLT4ga1UoO25zMkMtZ3JlYXNlIHAKMjdM\nRUJNRDlCRXRjL3ZzWkZoMUp6dlRObmpzMkpVaEs2b1kvZTZQWFJ1QnZyVStZCi0t\nLSB4UlRXSHEzZ0hKeWdpUnVWNGdUekdlUlV0ZGN6bjlRNnBIUW1tS0MzTUpRCttU\nhXmwSzBsX7clLO5OiFfG8RoVDPXaZlC/5RlsKCdsCQ3ZF1jk/dsg6k+7u02jkztg\ndoWX88P+s+iCnOg98DFORApZmmr3I2pW17lrI6a63WOqmkSJSYxonCHxECJCNFDW\nmb1PIsYAVw2102sB63x6SKpL8T7P+9YygGBAQS60ej5bGTTRsSqY9We9YBeW0qAB\nejRLHwkWccr0nNq3dn0WmM2ZnejRDzvRgcQK1iQKcVrzftGJs0VqbjrQu74cSvAr\nF8nszvNAEwFvhv0n7MhN7BuJzvUxh3P52fgP7+0Dd/njS1ZNAp+G7SdLB19uyG/O\n6cmL2TUSuBpHBxYS0Vop4eZMLyfDemzXiK16lT+gcTo1pbO6H8xCIxac3GzAIi7z\n9sObQWgDxdU9V96T4tGthHB6Msxy9pkHzZikVbd6AOVt8mNU0W6wo34IxEx8970I\nCPAmK5fEpIzf6e3yT5BjqpUQRN+mE7JnMLDdwbApJZz+vHWVyeRLvZLCadb51QzL\neP887sXSd8xpt7TkAdqmyvmItoc0+nuJ2HhpOiVzUL7d7fjLzpzRPqiG4ivd2Wga\n3b+f+pqd7gZ5PTYLaXIaKeP7whecC5nE30CCY2PH1nbpC/5xmVzCVEFqYI3J0NQ3\nR1D6coy2i5VhzHJSlB/Moxik/vmAkhGTfOO0BvDvjHF7HMxW0uaav9wd3a+5q8Xs\nSqcXuMqWP3dpxRofAZsDl3nT3gZSNHNaKoV6f3E2dUzaZ3EX6auWmJk/DAKJroQD\n49r/9CqgUx1W34rrx4cdq5YRatd7mlCt8PTFoZbvMUBMyEmzoPQjY1xXhBPx\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age14pegd4s5da0qq9nrlq97ccvvkmhknf3kcqcxqsteafunw6aqy30s64754z",
+          "version": 2
+        },
+        "tags": [],
+        "title": "Locked entry"
+      },
+      "expected": {
+        "entry": {
+          "content": "Synthetic private text: 日本語 🦀\nSecond line",
+          "date": "+10000-02-29T03:04:05.120Z",
+          "id": 5,
+          "mood": "high",
+          "priority": 6,
+          "tags": [
+            "fixture",
+            "tag,with,commas"
+          ],
+          "title": "Synthetic legacy note 5"
+        },
+        "native_metadata": "native metadata fixture 5"
+      },
+      "protected_note": {
+        "content": "",
+        "date": "+10000-02-29T03:04:05.120Z",
+        "id": 5,
+        "priority": null,
+        "protection": {
+          "ciphertext": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNjcnlwdCBBNzZhbWNLQmFFNGhvbVJE\nUW5ncHZ3IDE4Cm1wcE5jcVdWd1dRMFFuUzBFWEZDbEx0bis5Wi9NUFp2M01UcmMr\nTmRTTVUKLS0tIDlGMjhxdGo4K0dQUzlIc2huamhkTFhjeGlScHg1RWkxZi9WV210\nbXZVblUKZy3a0cntCFsRi4YTW85rLisYrfqk1k4TIgxFPXk6/2KHUGFea142KC5q\npzIkdrxIgq1jpyNebkhBo7G5k6+P6TEqTIB9qIvmIk/8MCghMRLRRbvAGxz+txJT\nm6ID062lvaTu3A195e49VwGWhLPAReoU9XeVj3M5YeRVSv0v9WNFPx4hYvwFEuuW\nl0IhPHw4lwplteE2hdvEKw7+TDMloO5vrQTbV9vzvNSxxlgWw8YpNCVQGpVggFFg\n5nmksXcC3pq4nSgOFImAdrte2U2ry9k3sKHB7Useeh1O2wx8MOtf2Yx20xxoqRva\nHDjSyziaIKcqG1XFs/frF8FKVboCzlSZ4md0CXgoQzpAojzO6+tYPeRtZDoYLzVS\nmIiRA2jE/THgt7lxHhtj7nWXecra21Rx/neFuQpms0vAsWQgFpFErZvgNNP41Q4z\nyEkrb/xP3VUMnFaw30oovxGXCe9FPVranRPZjLI6lJ/nFL2sOw9ShLYYVtJn8Kj6\nhV49qzujdnfgTtGh+c3ccq+DA9AfesgScUNvFr+3MRrAJg==\n-----END AGE ENCRYPTED FILE-----\n",
+          "identity": "age1n9d6y9rm6tkx5yz9qj72yweugkjpvczdndrxgtpsvtcuu54m03cs8y6tq3",
+          "version": 1
+        },
+        "tags": [],
+        "title": "Synthetic legacy note 5"
+      }
+    }
+  ],
+  "generator": "MynaJournal e2641a8 / age 0.12.1 / chrono 0.4.45",
+  "header": {
+    "format": "myna-journal/locked-journal",
+    "identity": "age1yesy6elmjh3s3vdkf8jmyl76q5jxedawvez5lrjsefvehh93g5ks8ul4nl",
+    "version": 1,
+    "wrapped_key": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNjcnlwdCBtWmprZEE0MFQycCtZa2s2\nMlViRFdnIDE4CmI2NFVRRjBDU2RhM1BBVlJaSjhSb3k0d3NPQkdmRjhqR2xvNXI2\nVVN5azQKLS0tIGlXMFluRkgxT1doMDVLVkxLYUdvWWw5TG9Ma2dReGpmV3p0a2gr\nTnZURE0Keptr7LpNGSEZfNR7ssLAquM7sbH3kONM6t6N1vgMdUkrGhq5JVK/8xF/\njGdiorB2UZWaffcVL5rhVTpsGl+zu+V8EPslhf1jFbUjBmP6cSkcgegb6FUWSQtd\nLHFugEqXZs8f9MgwO6peRw==\n-----END AGE ENCRYPTED FILE-----\n"
+  },
+  "password": "synthetic migration fixture password"
+}

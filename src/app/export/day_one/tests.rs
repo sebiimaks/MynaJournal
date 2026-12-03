@@ -1,7 +1,7 @@
 use std::{fs, io::Read, path::Path};
 
+use backend::datetime::{TimeZone, Utc};
 use backend::{EntriesDTO, EntryDraft, JournalPrompt, Mood, protection::SecretString};
-use chrono::{TimeZone, Utc};
 use serde_json::{Value, json};
 
 use super::*;
@@ -552,7 +552,7 @@ async fn all_backends_export_loaded_entries_before_and_after_whole_journal_prote
                 output["entries"][0]["tags"],
                 json!(["Shared tag", "MynaJournal priority: 3"])
             );
-            let exported_date = chrono::DateTime::parse_from_rfc3339(
+            let exported_date = backend::datetime::DateTime::parse_from_rfc3339(
                 output["entries"][0]["creationDate"].as_str().unwrap(),
             )
             .unwrap();

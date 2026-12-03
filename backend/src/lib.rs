@@ -1,8 +1,9 @@
-use chrono::{DateTime, Utc};
+use crate::datetime::{DateTime, Utc};
 
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroize;
 
+pub mod datetime;
 mod mood;
 mod persistence;
 pub use mood::{JournalPrompt, Mood};
@@ -453,7 +454,7 @@ mod transfer_format {
 
 #[cfg(test)]
 mod tests {
-    use chrono::TimeZone;
+    use crate::datetime::TimeZone;
 
     use super::*;
 

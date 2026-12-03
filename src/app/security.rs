@@ -518,7 +518,7 @@ mod tests {
         let stale = app
             .data_provide
             .add_entry(EntryDraft::new(
-                chrono::Utc::now(),
+                backend::datetime::Utc::now(),
                 "Old title".into(),
                 vec![],
                 None,
@@ -570,7 +570,7 @@ mod tests {
         let mut app = App::new(provider, settings);
         app.data_provide
             .add_entry(
-                EntryDraft::new(chrono::Utc::now(), "Title".into(), vec![], None)
+                EntryDraft::new(backend::datetime::Utc::now(), "Title".into(), vec![], None)
                     .with_content("Earlier body".into()),
             )
             .await
@@ -609,7 +609,7 @@ mod tests {
             UnlockedSession {
                 entry: Entry::new(
                     7,
-                    chrono::Utc::now(),
+                    backend::datetime::Utc::now(),
                     "Public".into(),
                     "Private".into(),
                     vec![],
