@@ -14,7 +14,7 @@ All notable changes to this project are documented in this file.
 - Reject deletion of entries that are no longer loaded and keep bulk-delete selection accurate after partial failures
 - Migrate to age 0.13 with patched curve25519-dalek and crypto-bigint, retaining compatibility with existing encrypted notes and journals
 - Replace Chrono with maintained time and Jiff libraries while preserving saved dates, authenticated date text, SQLite representations, timezone editing, and existing date limits
-- Remove the three resolved dependency-security exceptions and refresh distribution notices; retain the two remaining scoped exceptions through 31 December 2026
+- Remove the three resolved dependency-security exceptions and refresh distribution notices; retain the two remaining scoped exceptions, expiring on 31 December 2026
 - Fix export-dialog test expectations for macOS temporary-path aliases and run macOS tests in regular CI
 - Assign dependency updates to the MynaJournal maintainer and enforce the reviewed versions and dependency paths in CI
 
