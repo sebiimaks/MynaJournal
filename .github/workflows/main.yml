@@ -84,6 +84,30 @@ jobs:
         if: ${{ matrix.rust-version == 'stable' }}
         run: cargo test --locked --no-default-features -F file --verbose
 
+  macos-tests:
+    name: macOS tests
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+      LIBGIT2_NO_VENDOR: "0"
+      LIBZ_SYS_STATIC: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install release Rust toolchain
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --no-self-update
+          rustup default 1.99.1
+
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2.9.2
+
+      - name: Run macOS tests
+        run: cargo test --locked --features git2/vendored-libgit2
+
   cffconvert:
     runs-on: ubuntu-latest
     steps:

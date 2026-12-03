@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file.
 - Add format selection to the export dialog, with explicit plaintext consent for protected entries and atomic, private destination writes
 - Reset undo/redo history and multi-selection after a successful reload to protect externally changed entries and native metadata
 - Reject deletion of entries that are no longer loaded and keep bulk-delete selection accurate after partial failures
+- Fix export-dialog test expectations for macOS temporary-path aliases and run macOS tests in regular CI
 
 ## 0.24.4 - 2026-11-29
 

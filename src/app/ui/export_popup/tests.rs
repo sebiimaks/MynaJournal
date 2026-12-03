@@ -177,7 +177,12 @@ async fn day_one_formats_reject_mismatched_extensions_before_confirmation_and_ac
             else {
                 panic!("a corrected extension should allow explicit plaintext consent");
             };
-            assert_eq!(target.path(), corrected);
+            assert_eq!(
+                target.path(),
+                std::fs::canonicalize(dir.path())
+                    .unwrap()
+                    .join(corrected.file_name().unwrap())
+            );
         }
     }
 }
@@ -243,7 +248,12 @@ async fn day_one_protected_selection_requires_explicit_plaintext_consent() {
             panic!("explicit plaintext consent should accept the export");
         };
         assert_eq!(returned_format, format);
-        assert_eq!(target.path(), path);
+        assert_eq!(
+            target.path(),
+            std::fs::canonicalize(dir.path())
+                .unwrap()
+                .join(path.file_name().unwrap())
+        );
         assert!(!path.exists());
     }
 }
@@ -288,7 +298,7 @@ async fn replacement_consent_does_not_also_authorize_plaintext_export() {
         panic!("both confirmations should accept the export");
     };
     assert!(target.replaces_file());
-    assert_eq!(target.path(), path);
+    assert_eq!(target.path(), std::fs::canonicalize(&path).unwrap());
     assert_eq!(std::fs::read_to_string(path).unwrap(), "keep this file");
 }
 
