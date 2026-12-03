@@ -4,16 +4,33 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
-- Migrate to age 0.13 with patched curve25519-dalek and crypto-bigint, retaining existing encrypted notes and journals with frozen old-format compatibility tests
-- Replace Chrono with maintained time and Jiff libraries while preserving saved dates, authenticated date text, SQLite representations, timezone editing, and existing date limits; remove the three resolved advisory exceptions
+## 0.25.0 - 2026-12-03
+
 - Add local Day One JSON and ZIP exports for one entry or a selection, preserving titles, dates, text, tags, and readable mood, priority and prompt metadata
 - Place exported prompts above the entry body and add `prompt` and `mood:low` / `mood:average` / `mood:high` tags
 - Add format selection to the export dialog, with explicit plaintext consent for protected entries and atomic, private destination writes
+- Update the Global Keybindings and Multi-Select Mode help wording
 - Reset undo/redo history and multi-selection after a successful reload to protect externally changed entries and native metadata
 - Reject deletion of entries that are no longer loaded and keep bulk-delete selection accurate after partial failures
+- Migrate to age 0.13 with patched curve25519-dalek and crypto-bigint, retaining compatibility with existing encrypted notes and journals
+- Replace Chrono with maintained time and Jiff libraries while preserving saved dates, authenticated date text, SQLite representations, timezone editing, and existing date limits
+- Remove the three resolved dependency-security exceptions and refresh distribution notices; retain the two remaining scoped exceptions, expiring on 31 December 2026
 - Fix export-dialog test expectations for macOS temporary-path aliases and run macOS tests in regular CI
-- Review the curve25519-dalek advisory for the unaffected X25519 call path, with an exact-version exception expiring on 31 December 2026 and CI enforcement of its reviewed direct dependencies
-- Assign dependency updates to the MynaJournal maintainer and re-review the remaining advisory exceptions without extending their deadlines; enforce the reviewed direct dependencies for crypto-bigint and basic-toml
+- Assign dependency updates to the MynaJournal maintainer and enforce the reviewed versions and dependency paths in CI
+
+Close MynaJournal before upgrading. With Homebrew, run `brew update` followed by
+`brew upgrade sebiimaks/tap/myna-journal`. On Debian, install the package matching
+your architecture, for example `sudo apt install ./myna-journal_0.25.0-1_amd64.deb`.
+Existing journals, passwords and settings are preserved; no conversion is needed
+from 0.24.4. The existing date display and all current app features remain intact.
+
+To export to Day One or BlueCircle, press **>** on an entry or a selection, then
+press **Tab** in the export dialog to select **Day One ZIP** or **Day One JSON**.
+These exports are unencrypted; protected entries must be unlocked and their
+plaintext export confirmed. Use native backups to retain MynaJournal's complete
+data and protection settings. See [exports](https://github.com/sebiimaks/MynaJournal/blob/v0.25.0/README.md#choosing-storage)
+and the [dependency review](https://github.com/sebiimaks/MynaJournal/blob/v0.25.0/security/README.md)
+for format details and the remaining security exceptions.
 
 ## 0.24.4 - 2026-11-29
 
