@@ -128,27 +128,26 @@ impl UICommand {
             UICommand::CycleFocusedControlBack => {
                 CommandInfo::new("Cycle focus backward", "Move focus to the previous control")
             }
-            UICommand::SelectedNextEntry => CommandInfo::new(
-                "Select next journal",
-                "Select next entry in the journals list",
-            ),
+            UICommand::SelectedNextEntry => {
+                CommandInfo::new("Select next entry", "Select next entry in the entries list")
+            }
             UICommand::SelectedPrevEntry => CommandInfo::new(
-                "Select previous journal",
-                "Select previous entry in the journal list",
+                "Select previous entry",
+                "Select previous entry in the entries list",
             ),
             UICommand::CreateEntry => CommandInfo::new(
-                "Create new journal",
+                "Create new entry",
                 "Opens dialog to add a new journal entry",
             ),
             UICommand::EditCurrentEntry => CommandInfo::new(
-                "Edit current journal",
+                "Edit current entry",
                 "Open entry dialog to edit current journal entry if any",
             ),
             UICommand::DeleteCurrentEntry => {
-                CommandInfo::new("Delete journal", "Delete current journal entry if any")
+                CommandInfo::new("Delete entry", "Delete current journal entry if any")
             }
             UICommand::StartEditEntryContent => CommandInfo::new(
-                "Edit journal content",
+                "Edit entry content",
                 "Start editing current journal entry content in editor",
             ),
             UICommand::BackEditorNormalMode => CommandInfo::new(
@@ -156,79 +155,78 @@ impl UICommand {
                 "Exit editor special modes (insert, visual) and go back to normal mode. If already in normal mode, leave the editor and return focus to the entries list",
             ),
             UICommand::SaveEntryContent => {
-                CommandInfo::new("Save", "Save changes on journal content")
+                CommandInfo::new("Save", "Save changes on entry content")
             }
             UICommand::DiscardChangesEntryContent => {
-                CommandInfo::new("Discard changes", "Discard changes on journal content")
+                CommandInfo::new("Discard changes", "Discard changes on entry content")
             }
             UICommand::ReloadAll => CommandInfo::new("Reload all", "Reload all entries"),
-            UICommand::ExportEntryContent => CommandInfo::new(
-                "Export entry",
-                "Export the current entry as body text or Day One JSON/ZIP",
-            ),
+            UICommand::ExportEntryContent => {
+                CommandInfo::new("Export journal content", "Export current journal content")
+            }
             UICommand::EditInExternalEditor => CommandInfo::new(
                 "Edit in external editor",
                 "Edit current journal content in external editor (The editor can be set in configurations file or via the environment variables VISUAL, EDITOR)",
             ),
             UICommand::EnterMultiSelectMode => CommandInfo::new(
-                "Enter journals multi selection mode",
-                "Enter multi selection mode for journals when journals list is in focus to work with multi journals at once",
+                "Enter entries multi selection mode",
+                "Enter multi selection mode for entries when entries list is in focus to work with multiple entries at once",
             ),
             UICommand::LeaveMultiSelectMode => CommandInfo::new(
-                "Leave journals multi selection mode",
+                "Leave entries multi selection mode",
                 "Leave multi selection mode for journals and return to normal mode",
             ),
             UICommand::MulSelToggleSelected => CommandInfo::new(
                 "Toggle selected",
-                "Toggle if the current journal is selected in multi selection mode",
+                "Toggle if the current entry is selected in multi selection mode",
             ),
             UICommand::MulSelSelectAll => CommandInfo::new(
-                "Select all journals",
-                "Select all journals in multi selection mode",
+                "Select all entries",
+                "Select all entries in multi selection mode",
             ),
             UICommand::MulSelSelectNone => CommandInfo::new(
                 "Clear selection",
-                "Clear journals selection in multi selection mode",
+                "Clear entries selection in multi selection mode",
             ),
             UICommand::MulSelInverSelection => CommandInfo::new(
                 "Invert selection",
-                "Invert journals selection in multi selection mode",
+                "Invert entries selection in multi selection mode",
             ),
             UICommand::MulSelDeleteEntries => CommandInfo::new(
                 "Delete selection",
-                "Delete selected journals in multi selection mode",
+                "Delete selected entries in multi selection mode",
             ),
             UICommand::MulSelExportEntries => CommandInfo::new(
                 "Export selection",
-                "Export selected entries as MynaJournal transfer JSON or Day One JSON/ZIP",
+                "Export selected entries to a transfer JSON file, which can be imported to other back-end files",
             ),
             UICommand::ShowFilter => {
-                CommandInfo::new("Open filter", "Open filter popup for journals")
+                CommandInfo::new("Open filter", "Open filter popup for entries")
             }
             UICommand::ResetFilter => {
-                CommandInfo::new("Reset filter", "Reset the applied filter on journals")
+                CommandInfo::new("Reset filter", "Reset the applied filter on entries")
             }
             UICommand::CycleTagFilter => {
-                CommandInfo::new("Cycle Tag Filter", "Cycle through the tag filters")
+                CommandInfo::new("Cycle tag filter", "Cycle through the tag filters")
             }
             UICommand::ShowFuzzyFind => {
-                CommandInfo::new("Fuzzy find", "Open fuzzy find popup for journals")
+                CommandInfo::new("Fuzzy find", "Open fuzzy find popup for entries")
             }
             UICommand::ToggleEditorVisualMode => CommandInfo::new(
-                "Toggle Editor Visual Mode",
+                "Toggle editor visual mode",
                 "Toggle Editor Visual(Select) Mode when editor is in focus",
             ),
             UICommand::ToggleFullScreenMode => CommandInfo::new(
-                "Toggle Full Screen Mode",
+                "Toggle full screen mode",
                 "Maximize the currently selected view",
             ),
             UICommand::ShrinkEntriesPane => CommandInfo::new(
-                "Narrow journals pane",
+                "Narrow entries pane",
                 "Give the editor more space (also available while editing)",
             ),
             UICommand::GrowEntriesPane => CommandInfo::new(
-                "Widen journals pane",
-                "Give the journals list more space (also available while editing)",
+                "Widen entries pane",
+                "Give the entries list more space (also available while editing)",
             ),
             UICommand::CopyOsClipboard => CommandInfo::new(
                 "Copy to OS clipboard",
@@ -239,30 +237,28 @@ impl UICommand {
                 "Cut selection to operation system clipboard while in editor visual mode",
             ),
             UICommand::PasteOsClipboard => CommandInfo::new(
-                "Paste OS clipboard Content",
+                "Paste OS clipboard content",
                 "Paste the operation system clipboard content to in the editor",
             ),
             UICommand::ShowSortOptions => CommandInfo::new(
                 "Open sort options",
-                "Open sort popup to set the sorting options of the journals",
+                "Open sort popup to set the sorting options of the entries",
             ),
-            UICommand::GoToTopEntry => CommandInfo::new(
-                "Go to top journal",
-                "Go to the top entry in the journals' list",
-            ),
+            UICommand::GoToTopEntry => {
+                CommandInfo::new("Go to top entry", "Go to the top entry in the entries list")
+            }
             UICommand::GoToBottomEntry => CommandInfo::new(
-                "Go to bottom journal",
-                "Go to the bottom entry in the journals' list",
+                "Go to bottom entry",
+                "Go to the bottom entry in the entries list",
             ),
             UICommand::PageUpEntries => {
-                CommandInfo::new("Page Up journals", "Go one page up in the journals' list")
+                CommandInfo::new("Page up entries", "Go one page up in the entries list")
             }
-            UICommand::PageDownEntries => CommandInfo::new(
-                "Page Down journals",
-                "Go one page down in the journals' list",
-            ),
-            UICommand::Undo => CommandInfo::new("Undo", "Undo the latest change on journals"),
-            UICommand::Redo => CommandInfo::new("Redo", "Redo the latest change on journals"),
+            UICommand::PageDownEntries => {
+                CommandInfo::new("Page down entries", "Go one page down in the entries list")
+            }
+            UICommand::Undo => CommandInfo::new("Undo", "Undo the latest change on entries"),
+            UICommand::Redo => CommandInfo::new("Redo", "Redo the latest change on entries"),
         }
     }
 
