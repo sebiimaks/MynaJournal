@@ -12,7 +12,21 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def check_report(report, policy, active_packages, today):
+def parse_direct_dependents(tree, package):
+    packages = []
+    for line in tree.splitlines():
+        if not line.strip():
+            continue
+        match = re.fullmatch(r"([\w-]+) v([^\s()]+)(?: \([^\r\n]*\))*", line)
+        if match is None:
+            raise ValueError(f"Could not parse direct dependents for {package[0]}")
+        packages.append(match.groups())
+    if not packages or packages[0] != package or package in packages[1:]:
+        raise ValueError(f"Could not verify direct dependents for {package[0]}")
+    return set(packages[1:])
+
+
+def check_report(report, policy, active_packages, today, direct_dependents=None):
     if policy.get("schema") != 1:
         raise ValueError("Unsupported advisory-exception schema")
     if report.get("database", {}).get("advisory-count", 0) <= 0:
@@ -32,6 +46,23 @@ def check_report(report, policy, active_packages, today):
             raise ValueError(f"Missing explanation or expired exception: {item['id']}")
         if item.get("must_be_unused") and (item["package"], item["version"]) in active_packages:
             raise ValueError(f"Previously unused vulnerable package is now enabled: {item['package']}")
+        if "allowed_dependents" in item:
+            reviewed = item["allowed_dependents"]
+            if not isinstance(reviewed, list) or not reviewed or any(
+                not isinstance(dependent, dict)
+                or not isinstance(dependent.get("package"), str)
+                or not dependent["package"].strip()
+                or not isinstance(dependent.get("version"), str)
+                or not dependent["version"].strip()
+                for dependent in reviewed
+            ):
+                raise ValueError(f"Invalid reviewed dependents for {item['package']}")
+            allowed = {(dependent["package"], dependent["version"]) for dependent in reviewed}
+            if len(allowed) != len(reviewed):
+                raise ValueError(f"Duplicate reviewed dependents for {item['package']}")
+            actual = (direct_dependents or {}).get((item["package"], item["version"]))
+            if actual != allowed:
+                raise ValueError(f"Reviewed direct dependents changed or could not be verified: {item['package']}")
         exceptions[key] = item
     accepted = []
     failures = []
@@ -74,7 +105,18 @@ def main():
     if not active:
         raise ValueError("Could not determine the active dependency graph")
     policy = json.loads((ROOT / "security/advisory-exceptions.json").read_text())
-    for decision in check_report(report, policy, active, datetime.now(timezone.utc).date()):
+    dependents = {}
+    for item in policy["exceptions"]:
+        if "allowed_dependents" not in item:
+            continue
+        package = (item["package"], item["version"])
+        tree = subprocess.check_output([
+            "cargo", "tree", "--locked", "--offline", "--all-features", "--target", "all",
+            "--edges", "normal,build", "--prefix", "none", "--format", "{p}",
+            "--invert", f"{package[0]}@{package[1]}", "--depth", "1",
+        ], cwd=ROOT, text=True)
+        dependents[package] = parse_direct_dependents(tree, package)
+    for decision in check_report(report, policy, active, datetime.now(timezone.utc).date(), dependents):
         print(decision)
     print("No unreviewed RustSec findings. Exceptions match exact versions and have not expired.")
 

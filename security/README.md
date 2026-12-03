@@ -43,11 +43,25 @@ the result as a current security review.
 categories, reasons and expiry dates. New findings, changed versions, expired
 decisions and obsolete exceptions fail the check. The script also checks the
 normal/build graph with every application feature and target enabled.
+An exception with `allowed_dependents` requires the exact reviewed set of direct
+dependent packages and versions. Missing graph evidence, additional callers and
+changed caller versions fail the check.
 
 The 28 October 2026 review removed the affected Tokio and LRU versions and the
-unmaintained `paste` dependency. After the 29 November 2026 review, four findings
+unmaintained `paste` dependency. After the 3 December 2026 review, five findings
 remain in the lockfile:
 
+- `curve25519-dalek` 4.1.3
+  ([`RUSTSEC-2026-0620`](https://rustsec.org/advisories/RUSTSEC-2026-0620.html))
+  is used only through `x25519-dalek` 2.0.1 in the normal/build graph. The advisory
+  explicitly excludes X25519 x-only multiplication. Peer-key operations use
+  Montgomery multiplication; public-key derivation uses a fixed basepoint,
+  rather than an attacker-chosen Edwards or Ristretto point. The app uses
+  explicit scrypt and X25519 `age` identities. The security check verifies the
+  exact direct-dependent set, so adding another caller or changing its version
+  requires review. Stable release toolchains additionally avoid this version's
+  nightly-only AVX-512 backend. This decision does not mark the crate generally
+  unaffected or accept other advisories.
 - `crypto-bigint` 0.5.5 (`RUSTSEC-2026-0387`) is used by P256/HPKE recipient code
   in the locked `age` 0.12.1 dependency. The 9 November 2026 review checked the
   added journal-protection paths: individual notes and wrapped journal keys
@@ -71,11 +85,22 @@ remain in the lockfile:
   while preparing the migration below. It does not accept a vulnerability
   advisory for Chrono or another package version.
 
-All four decisions expire on **31 December 2026**. Review upstream fixes and
+All five decisions expire on **31 December 2026**. Review upstream fixes and
 the actual call paths before changing a version or extending an exception.
 Dependency checks supplement code review and regression tests; a passing check
 means there are no unreviewed findings in that database, not that the app is
 guaranteed free of vulnerabilities.
+
+## age migration follow-up
+
+[age 0.13](https://github.com/str4d/rage/releases/tag/v0.13.0) changes several
+crypto dependencies and gates existing X25519 encryption APIs behind its
+`legacy` feature. Since this app disables default features, this requires an
+explicit compatibility migration. Resolve `curve25519-dalek` to **5.1.0 or later**
+(5.0.0 is still affected), verify decryption of existing protected notes,
+wrapped journal keys and journal records, and refresh dependency notices and
+advisory decisions before adopting it. The reviewed exception preserves the
+current encryption implementation while that migration is prepared.
 
 ## Chrono migration follow-up
 
