@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file.
 - Add local Day One JSON and ZIP exports for one entry or a selection, preserving titles, dates, text, tags, and readable mood, priority and prompt metadata
 - Place exported prompts above the entry body and add `prompt` and `mood:low` / `mood:average` / `mood:high` tags
 - Add format selection to the export dialog, with explicit plaintext consent for protected entries and atomic, private destination writes
+- Reset undo/redo history and multi-selection after a successful reload to protect externally changed entries and native metadata
+- Reject deletion of entries that are no longer loaded and keep bulk-delete selection accurate after partial failures
 
 ## 0.24.4 - 2026-11-29
 

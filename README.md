@@ -237,6 +237,10 @@ entry-list action is involved. In insertion mode, letters are ordinary text.
 | Toggle the full-screen pane | `Ctrl-F` in normal mode |
 | Help / configuration / return to journals | `?` / `!` / `q` |
 
+A successful reload starts a fresh undo/redo history and clears multi-selection,
+so earlier actions cannot change entries or metadata edited outside the app.
+If reloading fails, the current entries and history are retained.
+
 Content soft-wraps by default without inserting line breaks. Up/Down and page
 navigation follow displayed rows; selections, copies and saved text keep the
 original content. Disable **Word wrap** in Config → Editor to use horizontal

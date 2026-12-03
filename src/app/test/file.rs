@@ -74,6 +74,37 @@ async fn file_history_preserves_identity_metadata_and_retryable_restore_conflict
 }
 
 #[tokio::test]
+async fn reload_preserves_external_metadata_when_undoing_a_pre_reload_creation() {
+    let directory = TempDir::new().unwrap();
+    let provider = FileDataProvider::new(directory.path().to_owned(), FileFormat::Plain);
+    let mut app = App::new(provider, Settings::default());
+    app.load_entries().await.unwrap();
+    let id = app
+        .add_entry("Created entry".into(), Utc::now(), vec![], None, None, true)
+        .await
+        .unwrap();
+    let original = app.get_entry(id).unwrap().clone();
+    let path = fs::read_dir(directory.path())
+        .unwrap()
+        .map(|item| item.unwrap().path())
+        .find(|path| !path.file_name().unwrap().to_string_lossy().starts_with('.'))
+        .unwrap();
+    let external = fs::read_to_string(&path).unwrap().replacen(
+        "---\n",
+        "---\n# Added outside the app\ncustom:\n  source: external\n",
+        1,
+    );
+    fs::write(&path, external.as_bytes()).unwrap();
+
+    app.load_entries().await.unwrap();
+    assert_eq!(app.get_entry(id), Some(&original));
+    assert!(app.undo().await.unwrap().is_none());
+    assert!(app.redo().await.unwrap().is_none());
+    assert_eq!(app.get_entry(id), Some(&original));
+    assert_eq!(fs::read(&path).unwrap(), external.as_bytes());
+}
+
+#[tokio::test]
 async fn saving_after_reloading_an_externally_deleted_last_file_returns_an_error() {
     use crossterm::event::{KeyCode, KeyModifiers};
     use ui::Styles;
@@ -121,11 +152,7 @@ async fn saving_after_reloading_an_externally_deleted_last_file_returns_an_error
     assert!(error.to_string().contains("No journal is selected"));
     assert!(!ui.has_unsaved());
     assert!(app.entries.is_empty());
+    assert!(app.undo().await.unwrap().is_none());
+    assert!(app.redo().await.unwrap().is_none());
     assert!(!path.exists());
-    assert!(matches!(
-        app.history.pop_undo(),
-        Some(Change::AddEntry { id: previous }) if previous == id
-    ));
-    assert!(app.history.pop_undo().is_none());
-    assert!(app.history.pop_redo().is_none());
 }

@@ -6,6 +6,7 @@ use super::*;
 pub struct MockDataProvider {
     entries: Vec<Entry>,
     return_error: bool,
+    pub deletes_before_error: Option<usize>,
     pub restore_metadata: HashSet<u32>,
     pub restored_with_metadata: bool,
     pub journal_protected: bool,
@@ -94,6 +95,10 @@ impl DataProvider for MockDataProvider {
 
     async fn remove_entry(&mut self, entry_id: u32) -> anyhow::Result<()> {
         self.early_return()?;
+        if let Some(remaining) = &mut self.deletes_before_error {
+            anyhow::ensure!(*remaining > 0, "Test delete error");
+            *remaining -= 1;
+        }
 
         self.entries.retain(|entry| entry.id != entry_id);
         self.restore_metadata.insert(entry_id);

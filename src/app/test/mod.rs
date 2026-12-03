@@ -11,6 +11,7 @@ use self::mock::MockDataProvider;
 use super::*;
 
 mod mock;
+mod multi_select;
 mod security;
 mod undo_redo;
 

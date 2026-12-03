@@ -203,6 +203,11 @@ where
             "Unlock and save or discard encrypted drafts before reloading"
         );
         let entries = self.data_provide.load_all_entries().await?;
+        // Reload adopts external storage state, including native metadata that
+        // Entry does not expose. Old history and selections may refer to reused IDs.
+        self.history.clear();
+        self.retain_restore_metadata();
+        self.selected_entries.clear();
         self.lock_all_saved_notes();
         self.entries = entries;
 
@@ -426,6 +431,11 @@ where
             !self.has_sealed_draft(entry_id),
             "Unlock and save or explicitly discard this note's unsaved encrypted draft before deleting it"
         );
+        let index = self
+            .entries
+            .iter()
+            .position(|entry| entry.id == entry_id)
+            .with_context(|| format!("Entry {entry_id} is no longer loaded"))?;
 
         self.data_provide.remove_entry(entry_id).await?;
         if self.is_protected(entry_id) {
@@ -433,12 +443,8 @@ where
             self.history.forget_entry(entry_id);
         }
         self.discard_sealed_draft(entry_id);
-        let removed_entry = self
-            .entries
-            .iter()
-            .position(|entry| entry.id == entry_id)
-            .map(|index| self.entries.remove(index))
-            .expect("entry must be in the entries list");
+        let removed_entry = self.entries.remove(index);
+        self.selected_entries.remove(&entry_id);
 
         self.history.register_remove(history_target, removed_entry);
         self.retain_restore_metadata();

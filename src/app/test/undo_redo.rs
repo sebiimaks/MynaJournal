@@ -332,7 +332,7 @@ async fn disabled_history_releases_deleted_entry_metadata_immediately() {
 }
 
 #[tokio::test]
-async fn missing_entry_history_returns_an_error_and_can_retry_after_reload() {
+async fn reloading_external_changes_discards_attribute_and_content_history() {
     for change_attributes in [false, true] {
         for redo in [false, true] {
             let mut app = create_default_app();
@@ -354,35 +354,247 @@ async fn missing_entry_history_returns_an_error_and_can_retry_after_reload() {
                     .await
                     .unwrap();
             }
-            let edited = app.get_entry(1).unwrap().clone();
             if redo {
                 app.undo().await.unwrap();
             }
-            let before = app.get_entry(1).unwrap().clone();
-
-            app.data_provide.remove_entry(1).await.unwrap();
+            let mut replacement = app.get_entry(1).unwrap().clone();
+            replacement.title = "Externally replaced title".into();
+            replacement.content = "Externally replaced content".into();
+            app.data_provide
+                .update_entry(replacement.clone())
+                .await
+                .unwrap();
             app.load_entries().await.unwrap();
-            app.current_entry_id = None;
-            let result = if redo {
-                app.redo().await
-            } else {
-                app.undo().await
-            };
-            assert!(result.unwrap_err().to_string().contains("no longer loaded"));
-            assert!(app.get_entry(1).is_none());
 
-            app.data_provide.restore_entry(before).await.unwrap();
-            app.load_entries().await.unwrap();
-            let result = if redo {
-                app.redo().await
-            } else {
-                app.undo().await
-            };
-            assert_eq!(result.unwrap(), Some(1));
-            assert_eq!(
-                app.get_entry(1),
-                Some(if redo { &edited } else { &original })
+            assert_eq!(app.undo().await.unwrap(), None);
+            assert_eq!(app.redo().await.unwrap(), None);
+            assert_eq!(app.get_entry(1), Some(&replacement));
+            assert!(
+                app.data_provide
+                    .load_all_entries()
+                    .await
+                    .unwrap()
+                    .contains(&replacement)
             );
         }
     }
+}
+
+#[tokio::test]
+async fn reloading_replacement_with_same_id_prevents_undo_from_deleting_it() {
+    let mut app = create_default_app();
+    app.load_entries().await.unwrap();
+    let id = app
+        .add_entry(
+            "Created locally".into(),
+            DateTime::default(),
+            vec![],
+            None,
+            None,
+            true,
+        )
+        .await
+        .unwrap();
+    let mut replacement = app.get_entry(id).unwrap().clone();
+    replacement.title = "Externally replaced entry".into();
+    replacement.content = "Content created after the original entry".into();
+    app.data_provide.remove_entry(id).await.unwrap();
+    app.data_provide
+        .restore_entry(replacement.clone())
+        .await
+        .unwrap();
+
+    app.load_entries().await.unwrap();
+
+    assert_eq!(app.undo().await.unwrap(), None);
+    assert_eq!(app.redo().await.unwrap(), None);
+    assert_eq!(app.get_entry(id), Some(&replacement));
+    assert!(
+        app.data_provide
+            .load_all_entries()
+            .await
+            .unwrap()
+            .contains(&replacement)
+    );
+}
+
+#[tokio::test]
+async fn reloading_external_deletion_discards_creation_history_without_panicking() {
+    let mut app = create_default_app();
+    app.load_entries().await.unwrap();
+    let original = app.entries.clone();
+    let id = app
+        .add_entry(
+            "Created locally".into(),
+            DateTime::default(),
+            vec![],
+            None,
+            None,
+            true,
+        )
+        .await
+        .unwrap();
+    app.data_provide.remove_entry(id).await.unwrap();
+
+    app.load_entries().await.unwrap();
+
+    assert_eq!(app.undo().await.unwrap(), None);
+    assert_eq!(app.redo().await.unwrap(), None);
+    assert_eq!(app.entries, original);
+    assert!(app.data_provide.restore_metadata.is_empty());
+}
+
+#[tokio::test]
+async fn successful_reload_discards_both_history_stacks_and_restore_metadata() {
+    let mut app = create_default_app();
+    app.load_entries().await.unwrap();
+    app.current_entry_id = Some(1);
+    app.update_current_entry_content("Local edit".into())
+        .await
+        .unwrap();
+    let id = app
+        .add_entry(
+            "Created locally".into(),
+            DateTime::default(),
+            vec![],
+            None,
+            None,
+            true,
+        )
+        .await
+        .unwrap();
+    app.undo().await.unwrap();
+    assert!(app.data_provide.restore_metadata.contains(&id));
+    let before_reload = app.entries.clone();
+    app.selected_entries
+        .extend(before_reload.iter().map(|entry| entry.id));
+
+    app.load_entries().await.unwrap();
+
+    assert_eq!(app.undo().await.unwrap(), None);
+    assert_eq!(app.redo().await.unwrap(), None);
+    assert_eq!(app.entries, before_reload);
+    assert!(app.get_entry(id).is_none());
+    assert!(app.data_provide.restore_metadata.is_empty());
+    assert!(app.selected_entries.is_empty());
+}
+
+#[tokio::test]
+async fn reloading_unchanged_entries_discards_creation_history() {
+    let mut app = create_default_app();
+    app.load_entries().await.unwrap();
+    let id = app
+        .add_entry(
+            "Created locally".into(),
+            DateTime::default(),
+            vec![],
+            None,
+            None,
+            true,
+        )
+        .await
+        .unwrap();
+    let before_reload = app.entries.clone();
+
+    app.load_entries().await.unwrap();
+
+    assert_eq!(app.undo().await.unwrap(), None);
+    assert_eq!(app.redo().await.unwrap(), None);
+    assert_eq!(app.entries, before_reload);
+    assert_eq!(app.get_entry(id).unwrap().title, "Created locally");
+}
+
+#[tokio::test]
+async fn failed_reload_preserves_history_and_restore_metadata() {
+    for redo in [false, true] {
+        let mut app = create_default_app();
+        app.load_entries().await.unwrap();
+        let entry = if redo {
+            let id = app
+                .add_entry(
+                    "Created locally".into(),
+                    DateTime::default(),
+                    vec![],
+                    None,
+                    None,
+                    true,
+                )
+                .await
+                .unwrap();
+            let entry = app.get_entry(id).unwrap().clone();
+            app.undo().await.unwrap();
+            entry
+        } else {
+            let entry = app.get_entry(1).unwrap().clone();
+            app.delete_entry(entry.id).await.unwrap();
+            entry
+        };
+        let before_reload = app.entries.clone();
+        app.selected_entries
+            .extend(before_reload.iter().map(|entry| entry.id));
+        let selection = app.selected_entries.clone();
+        assert!(app.data_provide.restore_metadata.contains(&entry.id));
+        app.data_provide.set_return_err(true);
+
+        assert!(app.load_entries().await.is_err());
+
+        assert_eq!(app.entries, before_reload);
+        assert_eq!(app.selected_entries, selection);
+        assert!(app.data_provide.restore_metadata.contains(&entry.id));
+        app.data_provide.set_return_err(false);
+        let restored = if redo {
+            app.redo().await
+        } else {
+            app.undo().await
+        };
+        assert_eq!(restored.unwrap(), Some(entry.id));
+        assert_eq!(app.get_entry(entry.id), Some(&entry));
+        assert!(app.data_provide.restored_with_metadata);
+        assert!(app.data_provide.restore_metadata.is_empty());
+    }
+}
+
+#[tokio::test]
+async fn deleting_an_unloaded_entry_returns_an_error_without_changing_storage() {
+    let mut app = create_default_app();
+    app.load_entries().await.unwrap();
+    let external = app
+        .data_provide
+        .add_entry(EntryDraft::new(
+            DateTime::default(),
+            "Not loaded in the app".into(),
+            vec![],
+            None,
+        ))
+        .await
+        .unwrap();
+    let stored = app.data_provide.load_all_entries().await.unwrap();
+
+    let error = app.delete_entry(external.id).await.unwrap_err();
+
+    assert!(error.to_string().contains("no longer loaded"));
+    assert_eq!(app.data_provide.load_all_entries().await.unwrap(), stored);
+    assert!(app.data_provide.restore_metadata.is_empty());
+    assert_eq!(app.undo().await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn deleting_entries_updates_selection_only_after_successful_writes() {
+    let mut app = create_default_app();
+    app.load_entries().await.unwrap();
+    app.selected_entries.extend([0, 1]);
+    app.data_provide.set_return_err(true);
+
+    assert!(app.delete_entry(0).await.is_err());
+    assert_eq!(app.selected_entries, HashSet::from([0, 1]));
+    assert!(app.get_entry(0).is_some());
+    assert_eq!(app.undo().await.unwrap(), None);
+
+    app.data_provide.set_return_err(false);
+    app.delete_entry(0).await.unwrap();
+
+    assert_eq!(app.selected_entries, HashSet::from([1]));
+    assert!(app.get_entry(0).is_none());
+    assert_eq!(app.undo().await.unwrap(), Some(0));
+    assert!(app.get_entry(0).is_some());
 }

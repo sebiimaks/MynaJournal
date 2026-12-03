@@ -14,6 +14,10 @@ pub struct HistoryManager {
 }
 
 impl HistoryManager {
+    pub fn clear(&mut self) {
+        *self = Self::new(self.stacks_limit);
+    }
+
     pub fn forget_entry(&mut self, id: u32) {
         let keep = |change: &mut Change| {
             let keep = match change {
