@@ -6,7 +6,7 @@ source of the MPL-2.0 dependency `option-ext` 0.2.0. Ship that file together wit
 the application's `LICENSE` and `ATTRIBUTION.md`, including with workflow binary
 artifacts. Dependencies retain their own licences.
 
-The snapshot, updated on 29 November 2026, covers all registry and vendored
+The snapshot, updated on 3 December 2026, covers all registry and vendored
 dependencies in the current `Cargo.lock`,
 including build dependencies and other target platforms. It is intentionally a
 superset of any individual Mac or Linux binary. Root licence files are not
