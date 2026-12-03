@@ -6305,7 +6305,7 @@
       "checksum": "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "Unlicense OR MIT",
-      "selected_license": "MIT",
+      "selected_license": "MIT AND Unicode-3.0",
       "repository": "https://github.com/BurntSushi/jiff",
       "authors": [
         "Andrew Gallant <jamslam@gmail.com>"
@@ -6336,6 +6336,27 @@
             "crate": "jiff",
             "version": "1.1.0",
             "path": "UNLICENSE"
+          }
+        },
+        {
+          "label": "CLDR 49 licence (Windows-to-IANA mapping data)",
+          "sha256": "65eb33419e22a297550a811b5b535f5e532f9a7e0114b516c0ea18afd53c3804",
+          "source": {
+            "url": "https://raw.githubusercontent.com/unicode-org/cldr/96e54b273d2da4ec6fbad350ba19ff23fa24a588/LICENSE"
+          }
+        },
+        {
+          "label": "CLDR windowsZones.xml copyright header",
+          "sha256": "9ebad17a0b5a891c2c004c44f6de2479e2a374ce6275828519be9fbc460efc8c",
+          "source": {
+            "url": "https://raw.githubusercontent.com/unicode-org/cldr/96e54b273d2da4ec6fbad350ba19ff23fa24a588/common/supplemental/windowsZones.xml"
+          }
+        },
+        {
+          "label": "Jiff Windows-to-IANA mapping generator provenance",
+          "sha256": "32c2e56efe0e506fcb2f2463bc73877a03c6b2172673ce0f00b310e14de847d8",
+          "source": {
+            "url": "https://raw.githubusercontent.com/BurntSushi/jiff/cc6b064d0e412a4553030d4ac324d392e1f3b283/crates/jiff-cli/cmd/generate/windows_zones.rs"
           }
         }
       ],

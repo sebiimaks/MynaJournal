@@ -60,6 +60,12 @@ fn previously_supported_relaxed_saved_dates_remain_readable() {
             " +10000 -2-29 3:4:5.123456789012 Utc  ",
             "+10000-02-29T03:04:05.123456789Z",
         ),
+        ("+00002024-01-02T03:04:05Z", "2024-01-02T03:04:05Z"),
+        ("-00002024-01-02T03:04:05Z", "-2024-01-02T03:04:05Z"),
+        (
+            "+00000000000000000002024-01-02T03:04:05Z",
+            "2024-01-02T03:04:05Z",
+        ),
     ] {
         let date: DateTime<Utc> = serde_json::from_str(&format!("\"{text}\"")).unwrap();
         assert_eq!(date.to_rfc3339_opts(SecondsFormat::AutoSi, true), expected);
@@ -68,8 +74,30 @@ fn previously_supported_relaxed_saved_dates_remain_readable() {
         "20 12-12-12T12:12:12Z",
         "2012-12-12T12:12:12+1:00",
         "2012-12-12T12:12:12UTC suffix",
+        "00002024-01-02T03:04:05Z",
+        "+99999999999999999999999999-01-02T03:04:05Z",
     ] {
         assert!(invalid.parse::<DateTime<Utc>>().is_err());
+    }
+}
+
+#[test]
+fn saved_dates_preserve_unicode_minus_offsets_without_changing_strict_rfc3339() {
+    for text in [
+        "2024-01-02T03:04:05−01:23",
+        "2024-01-02T03:04:05−0123",
+        "2024-01-02 03:04:05 −01 : 23 ",
+    ] {
+        let json = serde_json::to_string(text).unwrap();
+        let utc: DateTime<Utc> = serde_json::from_str(&json).unwrap();
+        assert_eq!(
+            utc.to_rfc3339_opts(SecondsFormat::AutoSi, true),
+            "2024-01-02T04:27:05Z"
+        );
+        let fixed: DateTime<FixedOffset> = serde_json::from_str(&json).unwrap();
+        assert_eq!(fixed.to_utc(), utc);
+        assert_eq!(fixed.to_rfc3339(), "2024-01-02T03:04:05-01:23");
+        assert!(DateTime::parse_from_rfc3339(text).is_err());
     }
 }
 

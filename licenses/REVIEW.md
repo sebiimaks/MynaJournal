@@ -277,6 +277,14 @@ referenced by its ARM backend, including the implementer's waiver and the
 underlying routine's permission statement.
 
 Jiff's crates use the MIT option and retain COPYING and Unlicense texts.
+Jiff's Windows-to-IANA mapping additionally uses Unicode CLDR data, so its
+selected licence is **MIT AND Unicode-3.0**. All 142 mapping pairs match CLDR 49
+at `96e54b273d2da4ec6fbad350ba19ff23fa24a588`; the complete licence, XML copyright
+header, and Jiff generator's provenance comment are retained at immutable URLs.
+The generator accepts an XML input without recording its revision, so this is
+a verified matching source snapshot, not a claim about the exact original input
+revision. The separately restricted LDML specification described in the complete
+CLDR licence is not included in the mapping data.
 `jiff-tzdb` 1.0.0 identifies its embedded data as IANA **2026f**; its data-only
 distribution licence is preserved. The separately licensed date.c and strftime
 code mentioned in that licence is not part of the generated TZif data.

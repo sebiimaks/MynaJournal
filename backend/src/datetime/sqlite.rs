@@ -45,16 +45,73 @@ fn parse_text(text: &str) -> Result<DateTime<Utc>, ParseError> {
     if let Ok(value) = text.parse() {
         return Ok(value);
     }
-    let index = text.find([' ', 'T']).ok_or(ParseError)?;
-    let date = &text[..index];
-    let clock = &text[index + 1..];
-    let zone_start = clock.find(['+', '-', 'Z']).unwrap_or(clock.len());
-    let zone = &clock[zone_start..];
-    let clock = &clock[..zone_start];
-    let clock = if clock.matches(':').count() == 1 {
-        format!("{clock}:00")
+
+    fn digits<'a>(input: &mut &'a str, width: usize) -> Result<&'a str, ParseError> {
+        *input = input.trim_start();
+        let length = input
+            .bytes()
+            .take(width)
+            .take_while(u8::is_ascii_digit)
+            .count();
+        if length == 0 {
+            return Err(ParseError);
+        }
+        let field = &input[..length];
+        *input = &input[length..];
+        Ok(field)
+    }
+
+    // The former SQLx %F %T/%R patterns allow any amount of whitespace,
+    // including none, between date and clock. Field widths identify that
+    // boundary without requiring a literal space or changing the instant.
+    let text = text.trim_start();
+    let mut input = text;
+    if let Some(rest) = input.strip_prefix(['+', '-']) {
+        input = rest;
+        digits(&mut input, usize::MAX)?;
     } else {
-        clock.to_owned()
+        digits(&mut input, 4)?;
+    }
+    input = input.strip_prefix('-').ok_or(ParseError)?;
+    digits(&mut input, 2)?;
+    input = input.strip_prefix('-').ok_or(ParseError)?;
+    digits(&mut input, 2)?;
+    let date = &text[..text.len() - input.len()];
+    input = input.trim_start();
+    if let Some(rest) = input.strip_prefix('T') {
+        input = rest;
+    }
+    let hour = digits(&mut input, 2)?;
+    input = input.strip_prefix(':').ok_or(ParseError)?;
+    let minute = digits(&mut input, 2)?;
+    let (second, has_seconds) = if let Some(rest) = input.strip_prefix(':') {
+        input = rest;
+        (digits(&mut input, 2)?, true)
+    } else {
+        ("00", false)
     };
-    format!("{date}T{clock}{}", if zone.is_empty() { "Z" } else { zone }).parse()
+    let fraction = if let Some(rest) = input.strip_prefix('.') {
+        // Fractional seconds belong to %T, not the minute-only %R form.
+        if !has_seconds {
+            return Err(ParseError);
+        }
+        input = rest;
+        let count = input.bytes().take_while(u8::is_ascii_digit).count();
+        if count == 0 {
+            return Err(ParseError);
+        }
+        let field = &input[..count];
+        input = &input[count..];
+        format!(".{field}")
+    } else {
+        String::new()
+    };
+    let offset = if input.is_empty() {
+        "Z"
+    } else if input == "Z" || input.trim_start().starts_with(['+', '-', '\u{2212}']) {
+        input
+    } else {
+        return Err(ParseError);
+    };
+    format!("{date}T{hour}:{minute}:{second}{fraction}{offset}").parse()
 }

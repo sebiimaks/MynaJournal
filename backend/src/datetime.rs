@@ -581,7 +581,7 @@ fn parse_stored_date(mut input: &str) -> Result<DateTime<FixedOffset>, ParseErro
     } else {
         0
     };
-    let year: i32 = number(digits(&mut input, if sign == 0 { 4 } else { 6 })?)?;
+    let year: i32 = number(digits(&mut input, if sign == 0 { 4 } else { usize::MAX })?)?;
     let year = year * if sign < 0 { -1 } else { 1 };
     separator(&mut input, '-')?;
     let month = number(digits(&mut input, 2)?)?;
@@ -617,8 +617,10 @@ fn parse_stored_date(mut input: &str) -> Result<DateTime<FixedOffset>, ParseErro
         input = rest;
         0
     } else {
-        let negative = input.starts_with('-');
-        input = input.strip_prefix(['+', '-']).ok_or(ParseError)?;
+        let negative = input.starts_with(['-', '\u{2212}']);
+        input = input
+            .strip_prefix(['+', '-', '\u{2212}'])
+            .ok_or(ParseError)?;
         if input.len() < 2 || !input.as_bytes()[..2].iter().all(u8::is_ascii_digit) {
             return Err(ParseError);
         }

@@ -1844,7 +1844,7 @@ Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICEN
 
 jiff 1.1.0
 Declared licence: Unlicense OR MIT
-Selected licence: MIT
+Selected licence: MIT AND Unicode-3.0
 Crate SHA-256: 379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92
 Repository: https://github.com/BurntSushi/jiff
 Published authors: Andrew Gallant <jamslam@gmail.com>
@@ -1852,6 +1852,9 @@ Published source revision: cc6b064d0e412a4553030d4ac324d392e1f3b283
 Notice [01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f]: COPYING
 Notice [0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f]: LICENSE-MIT
 Notice [7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c]: UNLICENSE
+Notice [65eb33419e22a297550a811b5b535f5e532f9a7e0114b516c0ea18afd53c3804]: CLDR 49 licence (Windows-to-IANA mapping data)
+Notice [9ebad17a0b5a891c2c004c44f6de2479e2a374ce6275828519be9fbc460efc8c]: CLDR windowsZones.xml copyright header
+Notice [32c2e56efe0e506fcb2f2463bc73877a03c6b2172673ce0f00b310e14de847d8]: Jiff Windows-to-IANA mapping generator provenance
 
 jiff-core 1.1.0
 Declared licence: Unlicense OR MIT
@@ -17418,6 +17421,121 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <http://unlicense.org/>
+
+
+==============================================================================
+NOTICE [65eb33419e22a297550a811b5b535f5e532f9a7e0114b516c0ea18afd53c3804]
+jiff 1.1.0: CLDR 49 licence (Windows-to-IANA mapping data)
+Source: https://raw.githubusercontent.com/unicode-org/cldr/96e54b273d2da4ec6fbad350ba19ff23fa24a588/LICENSE
+==============================================================================
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 2001–2026 Unicode, Inc.
+
+Unicode Technical Standard #35, Unicode Locale Data Markup Language
+(LDML) made available in this repository is protected by copyright, and
+permission must be obtained from Unicode, Inc. prior to any
+reproduction, modification, or other use not permitted by the Unicode
+Terms of Use <https://www.unicode.org/copyright.html>. Specifically, you
+may make copies of this publication and may annotate and translate it
+solely for personal or internal business purposes and not for public
+distribution, provided that any such permitted copies and modifications
+fully reproduce all copyright and other legal notices contained in the
+original. You may not make copies of or modifications to this
+publication for public distribution, or incorporate it in whole or in
+part into any product or publication without the express written
+permission of Unicode. Notwithstanding the foregoing, you may within
+this repository provide comments and propose changes to this standard
+and may make copies/forks solely for such purposes provided that you
+reproduce this copyright notice and these terms of use in any such
+copy/fork.
+
+All other content in this repo is released under UNICODE LICENSE V3
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+
+SPDX-License-Identifier: Unicode-3.0
+
+
+==============================================================================
+NOTICE [9ebad17a0b5a891c2c004c44f6de2479e2a374ce6275828519be9fbc460efc8c]
+jiff 1.1.0: CLDR windowsZones.xml copyright header
+Source: https://raw.githubusercontent.com/unicode-org/cldr/96e54b273d2da4ec6fbad350ba19ff23fa24a588/common/supplemental/windowsZones.xml
+==============================================================================
+<!--
+Copyright © 1991-2013 Unicode, Inc.
+CLDR data files are interpreted according to the LDML specification (http://unicode.org/reports/tr35/)
+For terms of use, see http://www.unicode.org/copyright.html
+-->
+
+
+==============================================================================
+NOTICE [32c2e56efe0e506fcb2f2463bc73877a03c6b2172673ce0f00b310e14de847d8]
+jiff 1.1.0: Jiff Windows-to-IANA mapping generator provenance
+Source: https://raw.githubusercontent.com/BurntSushi/jiff/cc6b064d0e412a4553030d4ac324d392e1f3b283/crates/jiff-cli/cmd/generate/windows_zones.rs
+==============================================================================
+/*!
+A command for generating Rust source files from a `windowsZones.xml` file.
+
+The time zone situation on Windows is pretty precarious. And for a long time,
+Windows had no real way of getting the current IANA Time Zone Database name.
+Instead, folks (like ICU) used [GetDynamicTimeZoneInformation] to get the
+"Windows" name of a time zone, and then map it to an IANA name courtesy of
+[CLDR XML data].
+
+This is the approach Jiff currently uses, since it seems to be the one most
+commonly employed by battle tested libraries, and probably also enjoys the
+broadest support.
+
+However, it does seem that as of Windows ~10, [WinRT GetTimeZone] provides a
+way to get the actual IANA Time Zone Database name. I don't understand enough
+about Windows to even know what WinRT means or why getting a time zone requires
+using it, but using WinRT seems to require a whole bunch of FFI soup to do it.
+
+I don't yet understand the trade offs between these approaches, so I'm going
+with the one that most everyone else seems to use. (Go, Chrono and ICU, at
+least.)
+
+Note that we don't use anything else from Windows. We don't use its time zone
+transition API for example. We still rely on the IANA Time Zone Database for
+that. (Which is usually bundled into Jiff on Windows.)
+
+[GetDynamicTimeZoneInformation]: https://learn.microsoft.com/en-us/windows/win32/api/timezoneapi/nf-timezoneapi-getdynamictimezoneinformation
+[CLDR XML data]: https://github.com/unicode-org/cldr/raw/main/common/supplemental/windowsZones.xml
+[WinRT GetTimeZone]: https://learn.microsoft.com/en-us/uwp/api/windows.globalization.calendar.gettimezone?view=winrt-22621
+*/
 
 
 ==============================================================================
