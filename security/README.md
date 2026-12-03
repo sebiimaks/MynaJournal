@@ -62,31 +62,46 @@ remain in the lockfile:
   requires review. Stable release toolchains additionally avoid this version's
   nightly-only AVX-512 backend. This decision does not mark the crate generally
   unaffected or accept other advisories.
-- `crypto-bigint` 0.5.5 (`RUSTSEC-2026-0387`) is used by P256/HPKE recipient code
-  in the locked `age` 0.12.1 dependency. The 9 November 2026 review checked the
-  added journal-protection paths: individual notes and wrapped journal keys
-  require scrypt envelopes, while journal records use explicit X25519 recipients
-  and identities. The reviewed X25519 implementation uses `x25519-dalek`, HKDF
+- `crypto-bigint` 0.5.5
+  ([`RUSTSEC-2026-0387`](https://rustsec.org/advisories/RUSTSEC-2026-0387.html))
+  is used by P256/HPKE recipient code in the locked `age` 0.12.1 dependency.
+  The 3 December 2026 review reconfirmed the journal-protection paths: individual
+  notes and wrapped journal keys require scrypt envelopes, while journal records
+  use explicit X25519 recipients and identities. The reviewed X25519 implementation
+  uses `x25519-dalek`, HKDF
   and ChaCha20-Poly1305, and ignores other recipient stanzas before key operations.
   The app does not invoke generic identity dispatch or P256/HPKE recipients.
-  Regression tests cover these envelope restrictions. Reassess this exception if
-  `age`, identity dispatch or recipient types change; this is not a general claim
-  that the dependency is unaffected.
-- `rsa` 0.9.10 (`RUSTSEC-2023-0071`) belongs to optional dependency features that
-  are absent from the application's normal/build graph. CI fails if it becomes
-  enabled. SSH recipients and MySQL are not enabled.
-- `basic-toml` 0.1.10 (`RUSTSEC-2026-0374`) is an unmaintained build-time i18n
-  dependency of the current `age` release. The advisory reports maintenance
-  status rather than a vulnerability.
+  Regression tests cover these envelope restrictions. The patched version is
+  0.7.6 or later, outside the compatible range of its sole direct dependent,
+  `elliptic-curve` 0.13.8. CI now checks that exact direct-dependent set.
+  Reassess this exception if `age`, identity dispatch or recipient types change;
+  this is not a general claim that the dependency is unaffected.
+- `rsa` 0.9.10
+  ([`RUSTSEC-2023-0071`](https://rustsec.org/advisories/RUSTSEC-2023-0071.html))
+  belongs to optional dependency features that are absent from the application's
+  normal/build graph. CI fails if it becomes enabled. The 3 December review
+  reconfirmed this; SSH recipients and MySQL are
+  not enabled. Adopting the patched RSA 0.10 series requires downstream updates.
+- `basic-toml` 0.1.10
+  ([`RUSTSEC-2026-0374`](https://rustsec.org/advisories/RUSTSEC-2026-0374.html))
+  is an unmaintained build-time i18n dependency of the current `age` release.
+  The 3 December review confirmed its sole direct dependent is
+  [`i18n-config` 0.4.8](https://docs.rs/crate/i18n-config/0.4.8/source/Cargo.toml);
+  CI now checks that exact set. The current i18n dependency still uses
+  `basic-toml`, including with `age` 0.13, so that upgrade alone will not remove
+  the warning. The advisory reports maintenance status and has no patched version.
 - `chrono` 0.4.45
   ([`RUSTSEC-2026-0543`](https://rustsec.org/advisories/RUSTSEC-2026-0543.html))
   is unmaintained. This advisory reports no vulnerability and has no patched
-  version. The 29 November 2026 decision temporarily retains this exact version
-  while preparing the migration below. It does not accept a vulnerability
-  advisory for Chrono or another package version.
+  version. The 3 December 2026 review reconfirmed its direct use and SQLx date
+  integration and retains this exact version while preparing the migration
+  below. It does not accept a vulnerability advisory for Chrono or another
+  package version.
 
-All five decisions expire on **31 December 2026**. Review upstream fixes and
-the actual call paths before changing a version or extending an exception.
+The 3 December review did not extend any deadline. All five decisions expire
+on **31 December 2026**; the check fails starting on that date. Review upstream
+fixes and the actual call paths before changing a version or extending an
+exception.
 Dependency checks supplement code review and regression tests; a passing check
 means there are no unreviewed findings in that database, not that the app is
 guaranteed free of vulnerabilities.
@@ -101,6 +116,10 @@ explicit compatibility migration. Resolve `curve25519-dalek` to **5.1.0 or later
 wrapped journal keys and journal records, and refresh dependency notices and
 advisory decisions before adopting it. The reviewed exception preserves the
 current encryption implementation while that migration is prepared.
+The migration must also remove affected `crypto-bigint` versions or resolve them
+to **0.7.6 or later** throughout the graph. Track replacement of `basic-toml` in
+the i18n dependencies separately;
+the `age` version change alone does not remove that maintenance warning.
 
 ## Chrono migration follow-up
 
