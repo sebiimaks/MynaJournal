@@ -21,7 +21,13 @@
       "version": "0.5.5",
       "category": "vulnerability",
       "expires": "2026-12-31",
-      "reason": "The locked age 0.12.1 dependency uses crypto-bigint through P256/HPKE recipient code. Individual notes and wrapped journal keys require scrypt envelopes; whole-journal records use explicit X25519 recipients and identities. The reviewed X25519 implementation uses x25519-dalek, HKDF and ChaCha20-Poly1305 and ignores other recipient stanzas before key operations. MynaJournal supplies only these concrete scrypt/X25519 identities, not generic identity dispatch or P256/HPKE recipients. Reassessed for journal protection on 2026-11-09; review again if age, identity dispatch or recipient types change."
+      "allowed_dependents": [
+        {
+          "package": "elliptic-curve",
+          "version": "0.13.8"
+        }
+      ],
+      "reason": "Re-reviewed on 2026-12-03 against https://rustsec.org/advisories/RUSTSEC-2026-0387.html: the fix requires crypto-bigint >=0.7.6, outside the locked elliptic-curve 0.13.8 dependency's compatible range. In the all-feature, all-target normal/build graph, crypto-bigint 0.5.5 is used only by elliptic-curve 0.13.8 through age 0.12.1's P256/HPKE recipient code. Individual notes and wrapped journal keys require scrypt envelopes; whole-journal records use explicit X25519 recipients and identities. The reviewed X25519 implementation uses x25519-dalek, HKDF and ChaCha20-Poly1305 and ignores other recipient stanzas before key operations. MynaJournal supplies only these concrete scrypt/X25519 identities, not generic identity dispatch or P256/HPKE recipients. CI verifies the exact direct-dependent set. This guard does not replace call-path review if age, identity dispatch or recipient types change. The existing expiry is unchanged."
     },
     {
       "id": "RUSTSEC-2023-0071",
@@ -30,7 +36,7 @@
       "category": "vulnerability",
       "expires": "2026-12-31",
       "must_be_unused": true,
-      "reason": "The package is in Cargo.lock for optional dependency features, but is absent from the normal/build dependency graph with all application features and all targets. CI verifies that it stays unused. SSH recipients and MySQL are not enabled."
+      "reason": "Re-reviewed on 2026-12-03 against https://rustsec.org/advisories/RUSTSEC-2023-0071.html: the patched rsa 0.10 series requires downstream dependency upgrades. The locked rsa 0.9.10 package remains in Cargo.lock for optional dependency features, but is absent from the normal/build dependency graph with all application features and all targets. CI verifies that it stays unused. SSH recipients and MySQL are not enabled. The existing expiry is unchanged."
     },
     {
       "id": "RUSTSEC-2026-0374",
@@ -38,7 +44,13 @@
       "version": "0.1.10",
       "category": "unmaintained",
       "expires": "2026-12-31",
-      "reason": "Build-time i18n configuration dependency of the current age release. This is a maintenance warning, not a reported vulnerability; update with age/i18n when an upstream replacement is available."
+      "allowed_dependents": [
+        {
+          "package": "i18n-config",
+          "version": "0.4.8"
+        }
+      ],
+      "reason": "Re-reviewed on 2026-12-03 against https://rustsec.org/advisories/RUSTSEC-2026-0374.html: this remains an unmaintained build-time i18n configuration dependency with no patched version. The all-feature, all-target normal/build graph uses basic-toml 0.1.10 only through i18n-config 0.4.8; CI verifies that exact direct-dependent set. The current i18n-config release still uses basic-toml, including in the age 0.13 dependency chain, so upgrading age alone does not remove this warning. This decision accepts only the maintenance warning, not a vulnerability, and keeps the existing expiry."
     },
     {
       "id": "RUSTSEC-2026-0543",
@@ -46,7 +58,7 @@
       "version": "0.4.45",
       "category": "unmaintained",
       "expires": "2026-12-31",
-      "reason": "Reviewed on 2026-11-29: this advisory reports unmaintained status, not a vulnerability, and provides no patched version. Retain this exact version temporarily while planning migration to a maintained date library. Follow-up is tracked in security/README.md and must cover existing saved date formats in all four backends, SQLx integration, timezone and daylight-saving behavior, and auto_title formatting before replacing the library. This decision does not accept any vulnerability finding for chrono or apply to another version."
+      "reason": "Re-reviewed on 2026-12-03 against https://rustsec.org/advisories/RUSTSEC-2026-0543.html: this advisory still reports unmaintained status, not a vulnerability, and provides no patched version. Chrono remains a direct application dependency and part of SQLx's date integration. Retain this exact version temporarily while planning migration to a maintained date library. Follow-up is tracked in security/README.md and must cover existing saved date formats in all four backends, SQLx integration, timezone and daylight-saving behavior, and auto_title formatting before replacing the library. This decision does not accept any vulnerability finding for chrono or apply to another version. The existing expiry is unchanged."
     }
   ]
 }

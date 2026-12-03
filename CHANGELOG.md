@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file.
 - Reject deletion of entries that are no longer loaded and keep bulk-delete selection accurate after partial failures
 - Fix export-dialog test expectations for macOS temporary-path aliases and run macOS tests in regular CI
 - Review the curve25519-dalek advisory for the unaffected X25519 call path, with an exact-version exception expiring on 31 December 2026 and CI enforcement of its reviewed direct dependencies
+- Assign dependency updates to the MynaJournal maintainer and re-review the remaining advisory exceptions without extending their deadlines; enforce the reviewed direct dependencies for crypto-bigint and basic-toml
 
 ## 0.24.4 - 2026-11-29
 
