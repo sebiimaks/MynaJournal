@@ -6,7 +6,7 @@ source of the MPL-2.0 dependency `option-ext` 0.2.0. Ship that file together wit
 the application's `LICENSE` and `ATTRIBUTION.md`, including with workflow binary
 artifacts. Dependencies retain their own licences.
 
-The snapshot, updated on 3 December 2026, covers all registry and vendored
+The snapshot, updated on 10 December 2026, covers all registry and vendored
 dependencies in the current `Cargo.lock`,
 including build dependencies and other target platforms. It is intentionally a
 superset of any individual Mac or Linux binary. Root licence files are not
@@ -62,6 +62,10 @@ The 3 December crypto/date migration reviews 55 changed or added crate archives,
 including age 0.13, the patched crypto arithmetic, and Jiff. It retains additional
 copied-code notices and the licence for Jiff's bundled IANA 2026f timezone data;
 the Rust/runtime inventory is unchanged. See `REVIEW.md` for the specific grants.
+The 10 December security update reviews the published archives for `p521` 0.14.1
+and `serde_json` 1.0.157, retaining their unchanged licence texts and P-521's Fiat
+attribution. It also records serde_json's existing lexical-module copyright
+header; no additional licence selection or runtime update is required.
 Declared licence metadata
 is preserved verbatim. Selected licences additionally account for bundled code
 and data; see `REVIEW.md` for the `finl_unicode` metadata mismatch and provenance

@@ -292,3 +292,25 @@ portable-atomic-util's Arc and Wake ports retain their source-revision headers,
 the introductory Rust copyright statements, and the corresponding Rust 1.93 and
 1.84 MIT texts. These are copied-code notices, not a change to the toolchain used
 to build MynaJournal.
+
+## Security patch refresh — 10 December 2026
+
+The published `p521` 0.14.1 and `serde_json` 1.0.157 archives were verified
+against their Cargo.lock SHA-256 checksums before reviewing their manifests,
+source changes and attribution statements. These are the only package changes
+in this refresh; the Rust and native runtime inventory is unchanged. The exact
+published source revisions are recorded in `registry.json`.
+
+Both packages retain their MIT option and byte-identical MIT and Apache licence
+texts. P-521's Fiat Cryptography attribution excerpt in `src/arithmetic/field.rs`
+also remains byte-identical and was verified against the new archive. The source
+diffs introduce no additional third-party licence statements. The review also
+captures serde_json's existing `src/lexical/mod.rs` header, which credits Alexander
+Huszagh for its adapted lexical code under MIT or Apache-2.0. This header was
+missing from the earlier snapshot; the MIT selection covers it, and the exact
+published excerpt is now retained alongside the existing licence texts.
+
+P-521's declared minimum Rust version rises from 1.85 to 1.87; serde_json retains
+1.71. Both remain below MynaJournal's declared minimum of 1.92. The new serde_json
+manifest no longer declares authors, so its inventory record omits that metadata
+while preserving the upstream notices unchanged.

@@ -2505,13 +2505,13 @@ Notice [02168781a5b59970e3da1784d2eb69f432598a3757f283dbffdafd9d483a9113]: LICEN
 Notice [5396b014f3efb602a0a0e80ea25badf8d8ed986899391a08226240e496705147]: src/arithmetic/field.rs — source attribution excerpt
 Notice [0cf9d836692ed247ccb115282256c8366fef1f3d5e3ed55a145d3c61af3eacd3]: src/arithmetic/scalar.rs — source attribution excerpt
 
-p521 0.14.0
+p521 0.14.1
 Declared licence: Apache-2.0 OR MIT
 Selected licence: MIT
-Crate SHA-256: 4ad64cc32c2dc466317c12ee5853e61f159f9eab1fe7efade0395dc2e7b43449
+Crate SHA-256: 8e6634cd83c1e13e476d1ffefb06c9c070ec60c3f556cd6f5191fe495759dc08
 Repository: https://github.com/RustCrypto/elliptic-curves
 Published authors: RustCrypto Developers
-Published source revision: e6b9f475e83b627abca7ef4ef17791540845522f
+Published source revision: 42d76c29f2663c334b344ed75310259d09223a96
 Notice [a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5]: LICENSE-APACHE
 Notice [d8c4ab431f20da8452c9a217084163822e5fd9d134e1343903c929f2859fc8fd]: LICENSE-MIT
 Notice [df33344875c30f852be8c37421ee0163b67fdfb7b927475f13e6c1def79a63d1]: src/arithmetic/field.rs — source attribution excerpt
@@ -3432,15 +3432,15 @@ Published source revision: 7fc3b4c30c94f73a96ebd1553f2b090d928fc3a8
 Notice [62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a]: LICENSE-APACHE
 Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICENSE-MIT
 
-serde_json 1.0.151
+serde_json 1.0.157
 Declared licence: MIT OR Apache-2.0
 Selected licence: MIT
-Crate SHA-256: c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14
+Crate SHA-256: debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc
 Repository: https://github.com/serde-rs/json
-Published authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>; David Tolnay <dtolnay@gmail.com>
-Published source revision: de8500740cdcabffb9734f503e4889def823cf10
+Published source revision: fb0e0849a5f39efdf2847519d762fd130ec9f290
 Notice [62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a]: LICENSE-APACHE
 Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICENSE-MIT
+Notice [ddbaefc9dbe71a63a5393938c28d6015430957c7d94b4a39a41e1dcf594a5640]: src/lexical/mod.rs — source attribution excerpt
 
 serde_spanned 1.1.1
 Declared licence: MIT OR Apache-2.0
@@ -6306,8 +6306,8 @@ serde_core 1.0.229: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/serde_core/1.0.229/download :: LICENSE-APACHE
 serde_derive 1.0.229: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/serde_derive/1.0.229/download :: LICENSE-APACHE
-serde_json 1.0.151: LICENSE-APACHE
-Source: https://crates.io/api/v1/crates/serde_json/1.0.151/download :: LICENSE-APACHE
+serde_json 1.0.157: LICENSE-APACHE
+Source: https://crates.io/api/v1/crates/serde_json/1.0.157/download :: LICENSE-APACHE
 serde_urlencoded 0.7.1: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/serde_urlencoded/0.7.1/download :: LICENSE-APACHE
 syn 2.0.119: LICENSE-APACHE
@@ -6595,8 +6595,8 @@ serde_core 1.0.229: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/serde_core/1.0.229/download :: LICENSE-MIT
 serde_derive 1.0.229: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/serde_derive/1.0.229/download :: LICENSE-MIT
-serde_json 1.0.151: LICENSE-MIT
-Source: https://crates.io/api/v1/crates/serde_json/1.0.151/download :: LICENSE-MIT
+serde_json 1.0.157: LICENSE-MIT
+Source: https://crates.io/api/v1/crates/serde_json/1.0.157/download :: LICENSE-MIT
 syn 1.0.109: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/syn/1.0.109/download :: LICENSE-MIT
 syn 2.0.119: LICENSE-MIT
@@ -7785,8 +7785,8 @@ p256 0.14.0: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/p256/0.14.0/download :: LICENSE-APACHE
 p384 0.14.0: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/p384/0.14.0/download :: LICENSE-APACHE
-p521 0.14.0: LICENSE-APACHE
-Source: https://crates.io/api/v1/crates/p521/0.14.0/download :: LICENSE-APACHE
+p521 0.14.1: LICENSE-APACHE
+Source: https://crates.io/api/v1/crates/p521/0.14.1/download :: LICENSE-APACHE
 pbkdf2 0.13.0: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/pbkdf2/0.13.0/download :: LICENSE-APACHE
 pem-rfc7468 0.7.0: LICENSE-APACHE
@@ -13878,8 +13878,8 @@ elliptic-curve 0.14.3: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/elliptic-curve/0.14.3/download :: LICENSE-MIT
 p256 0.14.0: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/p256/0.14.0/download :: LICENSE-MIT
-p521 0.14.0: LICENSE-MIT
-Source: https://crates.io/api/v1/crates/p521/0.14.0/download :: LICENSE-MIT
+p521 0.14.1: LICENSE-MIT
+Source: https://crates.io/api/v1/crates/p521/0.14.1/download :: LICENSE-MIT
 ==============================================================================
 Copyright (c) 2020-2026 RustCrypto Developers
 
@@ -22522,8 +22522,8 @@ Source: https://crates.io/api/v1/crates/p384/0.14.0/download :: src/arithmetic/s
 
 ==============================================================================
 NOTICE [df33344875c30f852be8c37421ee0163b67fdfb7b927475f13e6c1def79a63d1]
-p521 0.14.0: src/arithmetic/field.rs — source attribution excerpt
-Source: https://crates.io/api/v1/crates/p521/0.14.0/download :: src/arithmetic/field.rs
+p521 0.14.1: src/arithmetic/field.rs — source attribution excerpt
+Source: https://crates.io/api/v1/crates/p521/0.14.1/download :: src/arithmetic/field.rs
 ==============================================================================
 //! Field arithmetic modulo p = 2^{521} − 1
 //!
@@ -26770,6 +26770,23 @@ Source: https://crates.io/api/v1/crates/unicode-linebreak/0.1.5/download :: LICE
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+
+==============================================================================
+NOTICE [ddbaefc9dbe71a63a5393938c28d6015430957c7d94b4a39a41e1dcf594a5640]
+serde_json 1.0.157: src/lexical/mod.rs — source attribution excerpt
+Source: https://crates.io/api/v1/crates/serde_json/1.0.157/download :: src/lexical/mod.rs
+==============================================================================
+// The code in this module is derived from the `lexical` crate by @Alexhuszagh
+// which the author condensed into this minimal subset for use in serde_json.
+// For the serde_json use case we care more about reliably round tripping all
+// possible floating point values than about parsing any arbitrarily long string
+// of digits with perfect accuracy, as the latter would take a high cost in
+// compile time and performance.
+//
+// Dual licensed as MIT and Apache 2.0 just like the rest of serde_json, but
+// copyright Alexander Huszagh.
+
 
 
 ==============================================================================

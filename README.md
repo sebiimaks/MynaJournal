@@ -211,8 +211,12 @@ mjournal
    Select Journal. Press `q` at the selector to quit the app.
    The app prompts when an action would discard unsaved content.
 
-Opening a journal replaces the startup screen with its entries. The artwork also
-appears when the note pane is empty and has enough room to display it.
+Each time you open a journal, the right-hand entry pane shows the ASCII artwork
+while you browse the entry list. Press `Enter` (or `Ctrl-M`) on the main screen
+to reveal the selected entry and begin editing or unlocking it as usual. From
+then on, moving through the list previews entries normally. Confirming a dialog
+does not dismiss the artwork. The artwork also appears when the note pane is
+empty and has enough room to display it.
 
 These shortcuts apply in normal mode, with the Entries pane focused where an
 entry-list action is involved. In insertion mode, letters are ordinary text.

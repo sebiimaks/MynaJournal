@@ -66,6 +66,8 @@ mod security_tests;
 #[cfg(test)]
 mod selection_tests;
 mod sort_popup;
+#[cfg(test)]
+mod startup_artwork_tests;
 mod text_mask;
 pub mod themes;
 pub mod ui_functions;
@@ -182,6 +184,7 @@ impl UIComponents<'_> {
     }
 
     pub fn show_startup_artwork(&mut self) {
+        self.change_active_control(ControlType::EntriesList);
         self.startup_artwork_visible = true;
     }
 
@@ -373,6 +376,12 @@ impl UIComponents<'_> {
         }
         if self.has_popup() {
             return self.handle_popup_input(input, app).await;
+        }
+
+        if self.global_keymaps.iter().any(|keymap| {
+            keymap.key == *input && keymap.command == UICommand::StartEditEntryContent
+        }) {
+            self.dismiss_startup_artwork();
         }
 
         if let Some(command) = self.global_keymaps.iter().find_map(|keymap| {
@@ -602,6 +611,9 @@ impl UIComponents<'_> {
     }
 
     pub fn change_active_control(&mut self, control: ControlType) {
+        if self.startup_artwork_visible && control == ControlType::EntryContentTxt {
+            return;
+        }
         if self.active_control == control {
             return;
         }
@@ -613,7 +625,7 @@ impl UIComponents<'_> {
     }
 
     fn start_edit_current_entry(&mut self) -> Result<HandleInputReturnType> {
-        if self.entries_list.state.selected().is_none() {
+        if self.startup_artwork_visible || self.entries_list.state.selected().is_none() {
             return Ok(HandleInputReturnType::Handled);
         }
 
