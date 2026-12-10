@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+- Add optional date-format presets in Config → General for entry lists, entry dialogs and new date-based titles, adapted from upstream TUI-Journal
+- Preserve the existing default appearance, local time editing, saved timestamps and the original date format of recovered drafts
+- Show the ASCII artwork in the entry pane whenever a journal opens, keeping it visible while browsing until the first Enter press on the main screen; then resume normal entry previews
+- Update p521 and serde_json to patched releases for newly reported RustSec advisories, and refresh their distribution notices
+
 ## 0.25.0 - 2026-12-03
 
 - Add local Day One JSON and ZIP exports for one entry or a selection, preserving titles, dates, text, tags, and readable mood, priority and prompt metadata

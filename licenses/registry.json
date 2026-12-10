@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "reviewed": "2026-12-03",
+  "reviewed": "2026-12-10",
   "packages": [
     {
       "name": "aead",
@@ -8686,8 +8686,8 @@
     },
     {
       "name": "p521",
-      "version": "0.14.0",
-      "checksum": "4ad64cc32c2dc466317c12ee5853e61f159f9eab1fe7efade0395dc2e7b43449",
+      "version": "0.14.1",
+      "checksum": "8e6634cd83c1e13e476d1ffefb06c9c070ec60c3f556cd6f5191fe495759dc08",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "Apache-2.0 OR MIT",
       "selected_license": "MIT",
@@ -8701,7 +8701,7 @@
           "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
           "source": {
             "crate": "p521",
-            "version": "0.14.0",
+            "version": "0.14.1",
             "path": "LICENSE-APACHE"
           }
         },
@@ -8710,7 +8710,7 @@
           "sha256": "d8c4ab431f20da8452c9a217084163822e5fd9d134e1343903c929f2859fc8fd",
           "source": {
             "crate": "p521",
-            "version": "0.14.0",
+            "version": "0.14.1",
             "path": "LICENSE-MIT"
           }
         },
@@ -8719,12 +8719,12 @@
           "sha256": "df33344875c30f852be8c37421ee0163b67fdfb7b927475f13e6c1def79a63d1",
           "source": {
             "crate": "p521",
-            "version": "0.14.0",
+            "version": "0.14.1",
             "path": "src/arithmetic/field.rs"
           }
         }
       ],
-      "vcs_commit": "e6b9f475e83b627abca7ef4ef17791540845522f"
+      "vcs_commit": "42d76c29f2663c334b344ed75310259d09223a96"
     },
     {
       "name": "palette",
@@ -11950,23 +11950,19 @@
     },
     {
       "name": "serde_json",
-      "version": "1.0.151",
-      "checksum": "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14",
+      "version": "1.0.157",
+      "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "license": "MIT OR Apache-2.0",
       "selected_license": "MIT",
       "repository": "https://github.com/serde-rs/json",
-      "authors": [
-        "Erick Tryzelaar <erick.tryzelaar@gmail.com>",
-        "David Tolnay <dtolnay@gmail.com>"
-      ],
       "notices": [
         {
           "label": "LICENSE-APACHE",
           "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
           "source": {
             "crate": "serde_json",
-            "version": "1.0.151",
+            "version": "1.0.157",
             "path": "LICENSE-APACHE"
           }
         },
@@ -11975,12 +11971,21 @@
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
           "source": {
             "crate": "serde_json",
-            "version": "1.0.151",
+            "version": "1.0.157",
             "path": "LICENSE-MIT"
+          }
+        },
+        {
+          "label": "src/lexical/mod.rs — source attribution excerpt",
+          "sha256": "ddbaefc9dbe71a63a5393938c28d6015430957c7d94b4a39a41e1dcf594a5640",
+          "source": {
+            "crate": "serde_json",
+            "version": "1.0.157",
+            "path": "src/lexical/mod.rs"
           }
         }
       ],
-      "vcs_commit": "de8500740cdcabffb9734f503e4889def823cf10"
+      "vcs_commit": "fb0e0849a5f39efdf2847519d762fd130ec9f290"
     },
     {
       "name": "serde_spanned",

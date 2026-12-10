@@ -192,7 +192,6 @@ where
     if let Some(warning) = &config_context.theme_warning {
         ui_components.show_err_msg(warning.clone());
     }
-    let show_startup_artwork = config_context.journal_name.is_none();
     app.config_context = Some(config_context);
     if let Some(cmd) = pending_cmd
         && let Err(err) = exec_pending_cmd(terminal, &mut app, cmd).await
@@ -207,9 +206,7 @@ where
     }
 
     ui_components.set_current_entry(app.entries.first().map(|entry| entry.id), &mut app);
-    if show_startup_artwork {
-        ui_components.show_startup_artwork();
-    }
+    ui_components.show_startup_artwork();
 
     draw_ui(terminal, &mut app, &mut ui_components)?;
 
@@ -363,10 +360,6 @@ async fn handle_input<D: DataProvider>(
         && ui_components.conceal_active_word();
     let hidden_keypress = ui_components.is_details_hidden()
         && matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press);
-    let user_action = matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press)
-        || matches!(&event, Event::Mouse(mouse) if !matches!(mouse.kind, crossterm::event::MouseEventKind::Moved))
-        || matches!(&event, Event::Paste(_));
-    let dismissed_artwork = user_action && ui_components.dismiss_startup_artwork();
     let result = match event {
         Event::Key(key) => match key.kind {
             KeyEventKind::Press => {
@@ -382,9 +375,7 @@ async fn handle_input<D: DataProvider>(
         }
         _ => Ok(HandleInputReturnType::NotFound),
     };
-    if (dismissed_artwork || concealed_word || hidden_keypress)
-        && matches!(result, Ok(HandleInputReturnType::Ignore))
-    {
+    if (concealed_word || hidden_keypress) && matches!(result, Ok(HandleInputReturnType::Ignore)) {
         Ok(HandleInputReturnType::NotFound)
     } else {
         result
@@ -402,6 +393,70 @@ mod tests {
     };
 
     use super::*;
+
+    #[tokio::test]
+    async fn startup_artwork_survives_mouse_paste_resize_and_non_press_enter_events() {
+        use crossterm::event::{
+            KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+        };
+
+        let mut app = crate::app::test::create_default_app();
+        app.load_entries().await.unwrap();
+        let mut ui = UIComponents::new(Styles::default());
+        ui.set_current_entry(Some(0), &mut app);
+        ui.show_startup_artwork();
+        let mut terminal = Terminal::new(TestBackend::new(200, 64)).unwrap();
+        for event in [
+            Event::Mouse(MouseEvent {
+                kind: MouseEventKind::Down(MouseButton::Left),
+                column: 150,
+                row: 3,
+                modifiers: KeyModifiers::NONE,
+            }),
+            Event::Paste("unintended paste".into()),
+            Event::Resize(200, 64),
+            Event::Key(KeyEvent::new_with_kind(
+                KeyCode::Enter,
+                KeyModifiers::NONE,
+                KeyEventKind::Repeat,
+            )),
+            Event::Key(KeyEvent::new_with_kind(
+                KeyCode::Enter,
+                KeyModifiers::NONE,
+                KeyEventKind::Release,
+            )),
+        ] {
+            handle_input(event, &mut app, &mut ui).await.unwrap();
+            terminal.draw(|frame| ui.render_ui(frame, &app)).unwrap();
+            let text: String = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(Cell::symbol)
+                .collect();
+            assert!(text.contains(".,;rrc%JkkZZZZZZkk%scr!;,."));
+            assert!(!text.contains("Content 1"));
+            assert!(!ui.has_unsaved());
+        }
+        handle_input(
+            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            &mut app,
+            &mut ui,
+        )
+        .await
+        .unwrap();
+        terminal.draw(|frame| ui.render_ui(frame, &app)).unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(Cell::symbol)
+            .collect();
+        assert!(text.contains("Content 1"));
+        assert!(!text.contains(".,;rrc%JkkZZZZZZkk%scr!;,."));
+    }
 
     #[tokio::test]
     async fn hidden_active_word_is_repainted_after_focus_loss_paste_and_ignored_mouse_actions() {
@@ -617,14 +672,22 @@ mod tests {
         backend: StartupBackend,
         pending_cmd: Option<PendingCliCommand>,
     ) -> (Terminal<StartupBackend>, anyhow::Error) {
+        startup_for_journal(backend, pending_cmd, None).await
+    }
+
+    async fn startup_for_journal(
+        backend: StartupBackend,
+        pending_cmd: Option<PendingCliCommand>,
+        journal_name: Option<String>,
+    ) -> (Terminal<StartupBackend>, anyhow::Error) {
         let dir = tempfile::tempdir().unwrap();
         let mut app = crate::app::test::create_default_app();
         let mut settings = app.settings.clone();
         settings.app_state_dir = Some(dir.path().join("state"));
         settings.sync_os_clipboard = false;
         let context = ConfigContext {
-            journal_name: None,
-            return_to_journals: false,
+            return_to_journals: journal_name.is_some(),
+            journal_name,
             storage_overridden: false,
             settings_path: dir.path().join("config.toml"),
             themes_path: dir.path().join("themes"),
@@ -706,6 +769,25 @@ mod tests {
         let frame = &terminal.backend().frames[0];
         let text: String = frame.content.iter().map(Cell::symbol).collect();
         assert!(!text.contains("PRIVATE_STARTUP"));
+    }
+
+    #[tokio::test]
+    async fn opening_and_reopening_managed_and_direct_journals_shows_artwork() {
+        for name in [None, Some("Personal".to_owned())] {
+            for _ in 0..2 {
+                let (terminal, error) =
+                    startup_for_journal(StartupBackend::dirty(200, 64), None, name.clone()).await;
+                assert_eq!(error.to_string(), "stopped after frame");
+                assert_clean_first_frame(&terminal, ".,;rrc%JkkZZZZZZkk%scr!;,.");
+                let text: String = terminal.backend().frames[0]
+                    .content
+                    .iter()
+                    .map(Cell::symbol)
+                    .collect();
+                assert!(!text.contains("Content 1"));
+                assert!(!text.contains("Content 2"));
+            }
+        }
     }
 
     #[tokio::test]

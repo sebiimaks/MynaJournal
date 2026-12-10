@@ -211,8 +211,12 @@ mjournal
    Select Journal. Press `q` at the selector to quit the app.
    The app prompts when an action would discard unsaved content.
 
-Opening a journal replaces the startup screen with its entries. The artwork also
-appears when the note pane is empty and has enough room to display it.
+Each time you open a journal, the right-hand entry pane shows the ASCII artwork
+while you browse the entry list. Press `Enter` (or `Ctrl-M`) on the main screen
+to reveal the selected entry and begin editing or unlocking it as usual. From
+then on, moving through the list previews entries normally. Confirming a dialog
+does not dismiss the artwork. The artwork also appears when the note pane is
+empty and has enough room to display it.
 
 These shortcuts apply in normal mode, with the Entries pane focused where an
 entry-list action is involved. In insertion mode, letters are ordinary text.
@@ -355,6 +359,13 @@ entry's date. **Time format** offers `24h` (`30.10.2026 22:09`, the default) and
 `12h` (`30.10.2026 10:09 pm`). These display preferences apply after saving and
 use your local timezone. With time enabled, entry dialogs show an editable
 **Date and Time** field in the selected format; otherwise they show **Date**.
+
+**General → Date format** offers day-first dates with dots, dashes or slashes,
+ISO dates (`yyyy-mm-dd`), and month-first dates (`mm/dd/yyyy`). The `default`
+choice keeps dots in the entry list and dashes in entry dialogs and date titles.
+An explicit choice applies to the list, newly opened entry dialogs and new
+date-based titles. Existing titles and saved timestamps stay unchanged, and
+recovered drafts retain the format in which they were entered.
 
 Priority is hidden by default. Under **Entries**, enable **Show priority field**
 to show it in the entry dialog. Existing priorities and the configured default for new entries are

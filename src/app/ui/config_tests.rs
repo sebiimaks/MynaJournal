@@ -203,6 +203,32 @@ async fn entry_time_preferences_save_and_apply_without_touching_entries_or_auto_
     }
 }
 
+#[tokio::test]
+async fn date_format_saves_and_applies_live_without_changing_entries_or_other_preferences() {
+    let (dir, mut app, mut ui) =
+        setup("# Keep\nauto_title = 'Daily %Y'\nentry_time_format = '12h'\n");
+    let original = app.get_current_entry().unwrap().clone();
+    let original_title = app.settings.auto_title.clone();
+    ui.show_config(&app).unwrap();
+    for value in crate::settings::DateFormat::CHOICES {
+        set_setting(&mut ui, &["date_format"], value.into());
+        control(&mut ui, &mut app, 's').await;
+        let expected: Settings = toml::from_str(&format!("date_format = '{value}'")).unwrap();
+        assert_eq!(app.settings.date_format, expected.date_format);
+        assert_eq!(
+            app.settings.entry_time_format,
+            crate::settings::EntryTimeFormat::TwelveHour
+        );
+        assert_eq!(app.settings.auto_title, original_title);
+        assert_eq!(app.get_current_entry(), Some(&original));
+        let text = fs::read_to_string(dir.path().join("config.toml")).unwrap();
+        assert!(text.contains("# Keep"));
+        assert!(text.contains("auto_title = 'Daily %Y'"));
+        let reloaded = Settings::new(Some(dir.path().to_path_buf())).await.unwrap();
+        assert_eq!(reloaded.date_format, expected.date_format);
+    }
+}
+
 async fn press(ui: &mut UIComponents<'_>, app: &mut App<NoAccessProvider>, code: KeyCode) {
     ui.handle_input(&key(code), app).await.unwrap();
 }

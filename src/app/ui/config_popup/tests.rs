@@ -297,6 +297,52 @@ fn entry_time_controls_cycle_toggle_and_restore_defaults() {
 }
 
 #[test]
+fn date_format_control_cycles_saves_and_restores_the_existing_default() {
+    let (dir, mut popup) = popup("auto_title = 'Daily'\nentry_time_format = '12h'\n", "");
+    select(&mut popup, Tab::General, &["date_format"]);
+    assert_eq!(popup.current_field().label, "Date format");
+    assert!(!popup.current_field().restart);
+    assert_eq!(popup.value(popup.current_field()), Some("default".into()));
+    for choice in crate::settings::DateFormat::CHOICES.into_iter().skip(1) {
+        key(&mut popup, KeyCode::Enter);
+        assert_eq!(popup.value(popup.current_field()), Some(choice.into()));
+        save_and_reopen_settings(&mut popup, &dir);
+        select(&mut popup, Tab::General, &["date_format"]);
+        assert_eq!(popup.value(popup.current_field()), Some(choice.into()));
+    }
+    key(&mut popup, KeyCode::Enter);
+    assert_eq!(popup.value(popup.current_field()), Some("default".into()));
+    key(&mut popup, KeyCode::Enter);
+    key(&mut popup, KeyCode::Char('d'));
+    assert!(popup.settings_document.value(&["date_format"]).is_none());
+    save_and_reopen_settings(&mut popup, &dir);
+    select(&mut popup, Tab::General, &["date_format"]);
+    assert_eq!(popup.value(popup.current_field()), Some("default".into()));
+    let settings: Settings = toml::from_str(&popup.settings_document.text()).unwrap();
+    assert_eq!(settings.date_format, crate::settings::DateFormat::Default);
+    assert_eq!(
+        settings.entry_time_format,
+        crate::settings::EntryTimeFormat::TwelveHour
+    );
+    assert!(settings.auto_title.is_some());
+}
+
+#[test]
+fn upstream_numeric_date_pattern_appears_as_a_readable_preset() {
+    let (_, mut popup) = popup("date_format = '%Y-%m-%d'\n", "");
+    select(&mut popup, Tab::General, &["date_format"]);
+    assert_eq!(
+        popup.value(popup.current_field()),
+        Some("yyyy-mm-dd".into())
+    );
+    key(&mut popup, KeyCode::Enter);
+    assert_eq!(
+        popup.value(popup.current_field()),
+        Some("dd/mm/yyyy".into())
+    );
+}
+
+#[test]
 fn invalid_field_keeps_text_and_previous_document_value() {
     let (_, mut popup) = popup("scroll_per_page = 5\n", "");
     select(&mut popup, Tab::General, &["scroll_per_page"]);

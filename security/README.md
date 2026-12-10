@@ -37,6 +37,22 @@ An existing database checkout can be supplied with
 `--database /path/to/advisory-db --no-fetch`. Refresh that checkout before treating
 the result as a current security review.
 
+The 10 December 2026 update patches two locked dependencies without adding or
+extending security exceptions:
+
+- `p521` 0.14.1 addresses
+  [RUSTSEC-2026-0662](https://rustsec.org/advisories/RUSTSEC-2026-0662.html).
+  The application's dependency path uses P-521 through `age`/`age-core` and
+  `hpke`; it does not enable P-521 ECDSA. The patch retains the existing encrypted
+  note and journal formats.
+- `serde_json` 1.0.157 addresses
+  [RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html),
+  [RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650.html) and
+  [RUSTSEC-2026-0659](https://rustsec.org/advisories/RUSTSEC-2026-0659.html).
+
+Both patched versions support the application's Rust 1.92 minimum. The locked
+crate archives and their licence notices are reviewed with the update.
+
 ## Crypto and date-library migration — 3 December 2026
 
 The application now uses `age` 0.13.0 with its explicit `armor` and `legacy`
