@@ -82,6 +82,18 @@ In General, **Show entry time** toggles the time beside each entry's date, and
 `Ctrl-S` to apply these preferences immediately. **Entry dates** hides both the
 date and time in the entry list when set to `hide` or `empty_line`.
 
+**Date format** selects a numeric date preset: `dd.mm.yyyy`, `dd-mm-yyyy`,
+`yyyy-mm-dd`, `dd/mm/yyyy` or `mm/dd/yyyy`. The `default` choice preserves the
+existing appearance: dots in lists, dashes in entry dialogs and date-based
+titles. An explicit preset uses the same format in all three places. Save with
+`Ctrl-S` to update the list and future entry dialogs and titles; existing titles,
+saved timestamps and export formats are unchanged. Open and recovered entry
+drafts keep their original format so that their dates are never reinterpreted.
+The preference is saved separately for each journal. Arbitrary date patterns
+are not supported.
+Equivalent numeric patterns from upstream, such as `%Y-%m-%d`, are accepted
+and shown as readable preset names in the configuration panel.
+
 With **Show entry time** enabled, new and edited entry dialogs show a **Date and
 Time** field, for example `01-11-2026 22:09` or `01-11-2026 10:09 pm`. You can edit
 both values using the selected format. With time display off, the field shows
@@ -105,7 +117,7 @@ and the configured new-entry priority still applies when creating entries.
 
 In **Entries**, **New-entry title mode** cycles through **None**, **Date** and
 **Custom text**. None starts with a blank title field; Date fills it with today's
-date as `DD-MM-YYYY`; Custom text fills it with the text in the **Custom text**
+date using **Date format** (`DD-MM-YYYY` by default); Custom text fills it with the text in the **Custom text**
 row. Editing that row selects Custom text mode. The text is remembered when you
 switch to None or Date, including after saving with **Ctrl-S** and restarting.
 These settings only prefill new entries: you can edit the suggested title, and
@@ -218,7 +230,7 @@ journal_prompts = true       # Saved prompts for new entries with a mood; requir
 
 auto_title = { kind = "date" } # Pre-populates the title field when creating a new entry. Two forms are accepted:
 #   - Custom text: `auto_title = "Daily Note"` inserts the text as-is.
-#   - Computed value: `auto_title = { kind = "date" }` inserts today's date as DD-MM-YYYY.
+#   - Computed value: `auto_title = { kind = "date" }` inserts today's date using date_format (DD-MM-YYYY by default).
 # Omit the key entirely (default) to leave the title field empty.
 # Note: the string form is always literal. `auto_title = "date"` inserts the literal word "date",
 # not today's date — use the struct form `{ kind = "date" }` for computed values.
@@ -241,6 +253,7 @@ colored_tags = true   # Sets if automatically coloring for tags is enabled.
 #  - `hide`: Hide datum without providing an extra empty line for journal without `priority` value.
 #  - `empty_line`: Hide datum providing an extra empty line for journal without `priority` value.
 datum_visibility = "show"
+date_format = "default"  # Or "dd.mm.yyyy", "dd-mm-yyyy", "yyyy-mm-dd", "dd/mm/yyyy", "mm/dd/yyyy".
 show_entry_time = true   # Show the stored time in the entry list, using the local timezone.
 entry_time_format = "24h" # "24h" (22:09) or "12h" (10:09 pm). Only affects display.
 

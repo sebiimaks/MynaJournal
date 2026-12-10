@@ -1,6 +1,15 @@
 use super::*;
 use crate::app::test::create_default_app;
 
+const DATE_PRESET_EXAMPLES: [(DateFormat, &str); 6] = [
+    (DateFormat::Default, "29-02-2024"),
+    (DateFormat::DayMonthYearDots, "29.02.2024"),
+    (DateFormat::DayMonthYearDashes, "29-02-2024"),
+    (DateFormat::YearMonthDay, "2024-02-29"),
+    (DateFormat::DayMonthYearSlashes, "29/02/2024"),
+    (DateFormat::MonthDayYearSlashes, "02/29/2024"),
+];
+
 #[test]
 fn tags_picker_keeps_its_cancel_shortcuts_visible_in_narrow_entry_dialogs() {
     use ratatui::{Terminal, backend::TestBackend};
@@ -413,15 +422,252 @@ async fn older_date_only_snapshots_restore_without_reinterpreting_the_input() {
     let popup = EntryPopup::from_entry(&original, &app.settings);
     let mut snapshot: serde_json::Value = serde_json::from_str(&popup.snapshot().unwrap()).unwrap();
     snapshot.as_object_mut().unwrap().remove("time_format");
+    snapshot.as_object_mut().unwrap().remove("date_format");
     app.settings.show_entry_time = true;
+    app.settings.date_format = DateFormat::MonthDayYearSlashes;
     let mut restored = EntryPopup::from_snapshot(&snapshot.to_string()).unwrap();
     assert_eq!(restored.time_format, None);
+    assert_eq!(restored.date_format, DateFormat::Default);
     assert_eq!(restored.date_txt.lines(), popup.date_txt.lines());
     assert_eq!(
         restored.handle_confirm(&mut app).await.unwrap(),
         EntryPopupInputReturn::UpdateCurrentEntry
     );
     assert_eq!(app.get_current_entry(), Some(&original));
+}
+
+#[test]
+fn date_presets_render_with_time_controls_in_normal_and_compact_dialogs() {
+    use ratatui::{Terminal, backend::TestBackend};
+
+    let timestamp = Local.with_ymd_and_hms(2024, 2, 29, 22, 9, 42).unwrap();
+    let entry = Entry::new(
+        7,
+        timestamp.with_timezone(&Utc),
+        "Example".into(),
+        String::new(),
+        vec![],
+        None,
+    );
+    for (date_format, date) in DATE_PRESET_EXAMPLES {
+        for (show_entry_time, entry_time_format, suffix) in [
+            (false, EntryTimeFormat::TwentyFourHour, ""),
+            (true, EntryTimeFormat::TwentyFourHour, " 22:09"),
+            (true, EntryTimeFormat::TwelveHour, " 10:09 pm"),
+        ] {
+            let settings = Settings {
+                date_format,
+                show_entry_time,
+                entry_time_format,
+                ..Settings::default()
+            };
+            let mut popup = EntryPopup::from_entry(&entry, &settings);
+            let expected = format!("{date}{suffix}");
+            assert_eq!(popup.date_txt.lines(), [expected.as_str()]);
+            assert!(popup.parse_date().is_ok());
+            popup.active_txt = ActiveText::Date;
+            for (width, height) in [(80, 24), (31, 18)] {
+                let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+                terminal
+                    .draw(|frame| popup.render_widget(frame, frame.area(), &Styles::default()))
+                    .unwrap();
+                let text: String = terminal
+                    .backend()
+                    .buffer()
+                    .content
+                    .iter()
+                    .map(|cell| cell.symbol())
+                    .collect();
+                assert!(text.contains("Date"));
+                assert_eq!(text.contains("Date and Time"), show_entry_time);
+                assert!(text.contains("Confirm") || text.contains("confirm"));
+                assert!(text.contains("Cancel") || text.contains("cancel"));
+                if width == 80 {
+                    assert!(text.contains(&expected), "{date_format:?}: {text}");
+                }
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn date_presets_survive_settings_changes_without_reinterpreting_recovered_drafts() {
+    let mut app = create_default_app();
+    let timestamp = Local
+        .with_ymd_and_hms(2024, 4, 3, 22, 9, 42)
+        .unwrap()
+        .with_nanosecond(123_456_789)
+        .unwrap()
+        .with_timezone(&Utc);
+    let id = app
+        .add_entry(
+            "Reflection".into(),
+            timestamp,
+            vec!["saved tag".into()],
+            Some(3),
+            Some(Mood::Low),
+            true,
+        )
+        .await
+        .unwrap();
+    app.current_entry_id = Some(id);
+    let before = app.get_current_entry().unwrap().clone();
+
+    for (date_format, _) in DATE_PRESET_EXAMPLES {
+        for (show_time, time_format) in [
+            (false, EntryTimeFormat::TwentyFourHour),
+            (true, EntryTimeFormat::TwentyFourHour),
+            (true, EntryTimeFormat::TwelveHour),
+        ] {
+            app.settings.date_format = date_format;
+            app.settings.show_entry_time = show_time;
+            app.settings.entry_time_format = time_format;
+            let popup = EntryPopup::from_entry(&before, &app.settings);
+            let snapshot = popup.snapshot().unwrap();
+            app.settings.date_format = if date_format == DateFormat::MonthDayYearSlashes {
+                DateFormat::DayMonthYearSlashes
+            } else {
+                DateFormat::MonthDayYearSlashes
+            };
+            app.settings.show_entry_time = !show_time;
+            app.settings.entry_time_format = EntryTimeFormat::TwelveHour;
+            let mut restored = EntryPopup::from_snapshot(&snapshot).unwrap();
+            assert_eq!(restored.date_format, date_format);
+            assert_eq!(restored.time_format, show_time.then_some(time_format));
+            assert_eq!(restored.date_txt.lines(), popup.date_txt.lines());
+            assert_eq!(
+                restored.handle_confirm(&mut app).await.unwrap(),
+                EntryPopupInputReturn::UpdateCurrentEntry
+            );
+            app.load_entries().await.unwrap();
+            assert_eq!(app.get_current_entry(), Some(&before));
+        }
+    }
+}
+
+#[tokio::test]
+async fn new_entry_date_presets_parse_dates_and_times_after_snapshot_and_save_retry() {
+    for (date_format, date) in DATE_PRESET_EXAMPLES {
+        for (show_time, time_format, suffix, hour) in [
+            (false, EntryTimeFormat::TwentyFourHour, "", 0),
+            (true, EntryTimeFormat::TwentyFourHour, " 22:09", 22),
+            (true, EntryTimeFormat::TwelveHour, " 10:09 pm", 22),
+        ] {
+            let mut app = create_default_app();
+            app.settings.date_format = date_format;
+            app.settings.show_entry_time = show_time;
+            app.settings.entry_time_format = time_format;
+            let mut popup = EntryPopup::new_entry(&app.settings);
+            popup.title_txt = TextArea::new(vec!["Preset draft".into()]);
+            popup.original_date = Some(Utc.with_ymd_and_hms(2000, 1, 1, 0, 0, 0).unwrap());
+            popup.date_txt = TextArea::new(vec![format!("{date}{suffix}")]);
+            popup.mood = Some(Mood::Average);
+            let mut restored = EntryPopup::from_snapshot(&popup.snapshot().unwrap()).unwrap();
+            app.settings.date_format = DateFormat::Default;
+            app.data_provide.set_return_err(true);
+            assert!(restored.handle_confirm(&mut app).await.is_err());
+            app.data_provide.set_return_err(false);
+            let EntryPopupInputReturn::AddEntry(id) =
+                restored.handle_confirm(&mut app).await.unwrap()
+            else {
+                panic!("preset date was rejected: {date}{suffix}");
+            };
+            app.load_entries().await.unwrap();
+            let entry = app.get_entry(id).unwrap();
+            assert_eq!(
+                entry.date,
+                Local
+                    .with_ymd_and_hms(2024, 2, 29, hour, if show_time { 9 } else { 0 }, 0)
+                    .unwrap()
+                    .with_timezone(&Utc)
+            );
+            assert_eq!(entry.mood, Some(Mood::Average));
+            assert!(entry.journal_prompt.is_some());
+        }
+    }
+}
+
+#[tokio::test]
+async fn invalid_date_presets_keep_the_draft_and_saved_entry_unchanged() {
+    let mut app = create_default_app();
+    app.load_entries().await.unwrap();
+    app.current_entry_id = Some(1);
+    let original = app.get_current_entry().unwrap().clone();
+    for (date_format, text) in [
+        (DateFormat::YearMonthDay, "2023-02-29 12:15"),
+        (DateFormat::YearMonthDay, "2024-02-29 24:15"),
+        (DateFormat::DayMonthYearDots, "29-02-2024 12:15"),
+        (DateFormat::DayMonthYearSlashes, "04/31/2024 12:15"),
+        (DateFormat::MonthDayYearSlashes, "29/02/2024 12:15"),
+        (DateFormat::MonthDayYearSlashes, "02/29/2023 12:15"),
+    ] {
+        app.settings.date_format = date_format;
+        let mut popup = EntryPopup::from_entry(&original, &app.settings);
+        popup.title_txt = TextArea::new(vec!["Unsaved title".into()]);
+        popup.date_txt = TextArea::new(vec![text.into()]);
+        let mut restored = EntryPopup::from_snapshot(&popup.snapshot().unwrap()).unwrap();
+        assert_eq!(
+            restored.handle_confirm(&mut app).await.unwrap(),
+            EntryPopupInputReturn::KeepPopup
+        );
+        assert_eq!(restored.active_txt, ActiveText::Date);
+        assert!(!restored.date_err_msg.is_empty());
+        assert_eq!(restored.title_txt.lines(), ["Unsaved title"]);
+        assert_eq!(restored.date_txt.lines(), [text]);
+        assert_eq!(app.get_current_entry(), Some(&original));
+    }
+}
+
+#[test]
+fn date_preset_auto_titles_follow_the_format_and_custom_titles_stay_literal() {
+    for (date_format, _) in DATE_PRESET_EXAMPLES {
+        let mut settings: Settings = toml::from_str("auto_title = { kind = 'date' }").unwrap();
+        settings.date_format = date_format;
+        let before = date_format.format_input(Local::now().date_naive());
+        let popup = EntryPopup::new_entry(&settings);
+        let after = date_format.format_input(Local::now().date_naive());
+        assert!([before, after].contains(&popup.title_txt.lines()[0]));
+
+        settings.auto_title = toml::from_str::<Settings>("auto_title = 'Journal %Y-%m-%d 🌿'")
+            .unwrap()
+            .auto_title;
+        assert_eq!(
+            EntryPopup::new_entry(&settings).title_txt.lines(),
+            ["Journal %Y-%m-%d 🌿"]
+        );
+    }
+}
+
+#[tokio::test]
+async fn date_presets_preserve_signed_and_expanded_year_timestamps() {
+    let mut app = create_default_app();
+    app.load_entries().await.unwrap();
+    app.current_entry_id = Some(1);
+    for year in [-262_143, -10_000, -1, 0, 10_000, 262_142] {
+        let timestamp = Utc
+            .with_ymd_and_hms(year, 6, 15, 12, 34, 56)
+            .unwrap()
+            .with_nanosecond(123_456_789)
+            .unwrap();
+        app.update_current_entry_attributes("Imported".into(), timestamp, vec![], None, None)
+            .await
+            .unwrap();
+        for (date_format, _) in DATE_PRESET_EXAMPLES {
+            for show_time in [false, true] {
+                app.settings.date_format = date_format;
+                app.settings.show_entry_time = show_time;
+                let mut popup =
+                    EntryPopup::from_entry(app.get_current_entry().unwrap(), &app.settings);
+                assert!(popup.date_err_msg.is_empty(), "{year}, {date_format:?}");
+                popup.title_txt = TextArea::new(vec!["Edited title".into()]);
+                assert_eq!(
+                    popup.handle_confirm(&mut app).await.unwrap(),
+                    EntryPopupInputReturn::UpdateCurrentEntry
+                );
+                assert_eq!(app.get_current_entry().unwrap().date, timestamp);
+            }
+        }
+    }
 }
 
 #[tokio::test]
@@ -670,6 +916,41 @@ async fn local_calendar_days_handle_clock_changes_in_isolated_timezones() {
             app.get_entry(id).unwrap().date,
             expected.parse::<DateTime<Utc>>().unwrap()
         );
+
+        for date_format in [DateFormat::YearMonthDay, DateFormat::MonthDayYearSlashes] {
+            app.settings.date_format = date_format;
+            let format_input = |text: &str| {
+                let (date, clock) = text.split_once(' ').unwrap();
+                let date = DateFormat::Default.parse_input(date).unwrap();
+                format!("{} {clock}", date_format.format_input(date))
+            };
+            let mut popup = EntryPopup::new_entry(&app.settings);
+            popup.title_txt = TextArea::new(vec!["Preset timed draft".into()]);
+            if let Some(invalid) = invalid {
+                let before = app.get_current_entry().unwrap().clone();
+                popup.date_txt = TextArea::new(vec![format_input(invalid)]);
+                assert_eq!(
+                    popup.handle_confirm(&mut app).await.unwrap(),
+                    EntryPopupInputReturn::KeepPopup
+                );
+                assert_eq!(
+                    popup.date_err_msg,
+                    "This time does not exist in your local timezone"
+                );
+                assert_eq!(app.get_current_entry(), Some(&before));
+            }
+            popup.date_txt = TextArea::new(vec![format_input(valid)]);
+            let mut restored = EntryPopup::from_snapshot(&popup.snapshot().unwrap()).unwrap();
+            let EntryPopupInputReturn::AddEntry(id) =
+                restored.handle_confirm(&mut app).await.unwrap()
+            else {
+                panic!("valid {date_format:?} local time was rejected in {zone}");
+            };
+            assert_eq!(
+                app.get_entry(id).unwrap().date,
+                expected.parse::<DateTime<Utc>>().unwrap()
+            );
+        }
 
         if zone == "America/Havana" {
             let repeated = "2020-11-01T05:30:47.123456789Z"

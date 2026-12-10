@@ -356,6 +356,13 @@ entry's date. **Time format** offers `24h` (`30.10.2026 22:09`, the default) and
 use your local timezone. With time enabled, entry dialogs show an editable
 **Date and Time** field in the selected format; otherwise they show **Date**.
 
+**General → Date format** offers day-first dates with dots, dashes or slashes,
+ISO dates (`yyyy-mm-dd`), and month-first dates (`mm/dd/yyyy`). The `default`
+choice keeps dots in the entry list and dashes in entry dialogs and date titles.
+An explicit choice applies to the list, newly opened entry dialogs and new
+date-based titles. Existing titles and saved timestamps stay unchanged, and
+recovered drafts retain the format in which they were entered.
+
 Priority is hidden by default. Under **Entries**, enable **Show priority field**
 to show it in the entry dialog. Existing priorities and the configured default for new entries are
 preserved. **New-entry title mode** offers **None** (start blank), **Date**

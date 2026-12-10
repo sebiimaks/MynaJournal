@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use zeroize::Zeroize;
 
 use super::{
-    ActiveText, CursorMove, DateTime, EntryPopup, EntryTimeFormat, TextArea, Utc,
+    ActiveText, CursorMove, DateFormat, DateTime, EntryPopup, EntryTimeFormat, TextArea, Utc,
     tags::{TagsPopup, TagsSnapshot},
 };
 
@@ -62,6 +62,8 @@ struct EntrySnapshot {
     #[serde(default = "default_include_prompt")]
     prompt_focus_yes: bool,
     #[serde(default)]
+    date_format: DateFormat,
+    #[serde(default)]
     time_format: Option<EntryTimeFormat>,
     is_edit_entry: bool,
     original_date: Option<DateTime<Utc>>,
@@ -88,6 +90,7 @@ impl EntryPopup<'_> {
             show_prompt: self.show_prompt,
             include_prompt: self.include_prompt,
             prompt_focus_yes: self.prompt_focus_yes,
+            date_format: self.date_format,
             time_format: self.time_format,
             is_edit_entry: self.is_edit_entry,
             original_date: self.original_date,
@@ -136,6 +139,7 @@ impl EntryPopup<'_> {
             show_prompt: snapshot.show_prompt,
             include_prompt: snapshot.include_prompt,
             prompt_focus_yes: snapshot.prompt_focus_yes,
+            date_format: snapshot.date_format,
             time_format: snapshot.time_format,
             is_edit_entry: snapshot.is_edit_entry,
             original_date: snapshot.original_date,

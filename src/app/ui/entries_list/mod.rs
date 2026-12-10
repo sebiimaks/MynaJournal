@@ -361,7 +361,7 @@ fn entry_metadata_lines(entry: &Entry, settings: &Settings, width: usize) -> Vec
     let mut lines = Vec::new();
     if settings.datum_visibility == DatumVisibility::Show {
         let local = entry.date.with_timezone(&Local);
-        let mut date = local.format("%d.%m.%Y").to_string();
+        let mut date = settings.date_format.format_list(local.date_naive());
         let time = settings.show_entry_time.then(|| {
             local
                 .format(match settings.entry_time_format {
@@ -371,7 +371,7 @@ fn entry_metadata_lines(entry: &Entry, settings: &Settings, width: usize) -> Vec
                 .to_string()
         });
         if let Some(time) = time {
-            if date.len() + 1 + time.len() <= width {
+            if date.width() + 1 + time.width() <= width {
                 date.push(' ');
                 date.push_str(&time);
                 lines.push(date);
@@ -386,7 +386,7 @@ fn entry_metadata_lines(entry: &Entry, settings: &Settings, width: usize) -> Vec
         let priority = format!("Priority: {priority}");
         if lines.len() == 1
             && let Some(date) = lines.first_mut()
-            && date.len() + " | ".len() + priority.len() <= width
+            && date.width() + " | ".width() + priority.width() <= width
         {
             date.push_str(" | ");
             date.push_str(&priority);
@@ -677,6 +677,86 @@ mod tests {
             .with_timezone(&Utc);
         settings.show_entry_time = false;
         assert_eq!(entry_metadata_lines(&entry, &settings, 80), ["02.01.2026"]);
+    }
+
+    #[test]
+    fn date_presets_keep_local_times_priority_and_narrow_layouts() {
+        use crate::settings::DateFormat;
+        let mut entry = entry_at(22, 9);
+        entry.priority = Some(7);
+        for (date_format, expected) in [
+            (DateFormat::Default, "30.10.2026"),
+            (DateFormat::DayMonthYearDots, "30.10.2026"),
+            (DateFormat::DayMonthYearDashes, "30-10-2026"),
+            (DateFormat::YearMonthDay, "2026-10-30"),
+            (DateFormat::DayMonthYearSlashes, "30/10/2026"),
+            (DateFormat::MonthDayYearSlashes, "10/30/2026"),
+        ] {
+            let mut settings = Settings {
+                date_format,
+                ..Settings::default()
+            };
+            for (time_format, time) in [
+                (EntryTimeFormat::TwentyFourHour, "22:09"),
+                (EntryTimeFormat::TwelveHour, "10:09 pm"),
+            ] {
+                settings.entry_time_format = time_format;
+                assert_eq!(
+                    entry_metadata_lines(&entry, &settings, 80),
+                    [format!("{expected} {time} | Priority: 7")]
+                );
+                for width in 0..=40 {
+                    assert!(
+                        entry_metadata_lines(&entry, &settings, width)
+                            .iter()
+                            .all(|line| line.width() <= width.max(1))
+                    );
+                }
+            }
+            settings.show_entry_time = false;
+            assert_eq!(
+                entry_metadata_lines(&entry, &settings, 80),
+                [format!("{expected} | Priority: 7")]
+            );
+            settings.datum_visibility = DatumVisibility::Hide;
+            assert_eq!(entry_metadata_lines(&entry, &settings, 80), ["Priority: 7"]);
+        }
+    }
+
+    #[test]
+    fn selected_date_format_renders_with_moods_and_concealment_without_changing_entries() {
+        let mut app = create_default_app();
+        let mut entry = entry_at(22, 9);
+        entry.title = "Private title".into();
+        entry.mood = Some(backend::Mood::High);
+        app.entries = vec![entry.clone()];
+        app.settings.date_format = crate::settings::DateFormat::YearMonthDay;
+        let mut list = EntriesList::new();
+        list.state.select(Some(0));
+        for concealed in [false, true] {
+            list.set_text_mask(concealed.then(TextMask::new));
+            for width in [24, 80] {
+                let mut terminal = Terminal::new(TestBackend::new(width, 12)).unwrap();
+                terminal
+                    .draw(|frame| {
+                        list.render_widget(frame, frame.area(), &app, &[], &Styles::default())
+                    })
+                    .unwrap();
+                let screen = terminal
+                    .backend()
+                    .buffer()
+                    .content()
+                    .chunks(width as usize)
+                    .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                assert!(screen.contains("2026-10-30"), "{screen}");
+                assert!(screen.contains("22:09"), "{screen}");
+                assert!(screen.contains("[+]"), "{screen}");
+                assert_eq!(screen.contains("Private title"), !concealed, "{screen}");
+                assert_eq!(app.entries.as_slice(), std::slice::from_ref(&entry));
+            }
+        }
     }
 
     #[test]

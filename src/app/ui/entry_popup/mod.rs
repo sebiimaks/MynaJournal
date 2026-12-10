@@ -15,7 +15,7 @@ use tui_textarea::{CursorMove, TextArea};
 
 use crate::{
     app::{App, keymap::Input},
-    settings::{EntryTimeFormat, Settings},
+    settings::{DateFormat, EntryTimeFormat, Settings},
 };
 
 use backend::{DataProvider, Entry, Mood};
@@ -46,6 +46,7 @@ pub struct EntryPopup<'a> {
     show_prompt: bool,
     include_prompt: bool,
     prompt_focus_yes: bool,
+    date_format: DateFormat,
     time_format: Option<EntryTimeFormat>,
     is_edit_entry: bool,
     original_date: Option<DateTime<Utc>>,
@@ -78,7 +79,7 @@ pub enum EntryPopupInputReturn {
 impl EntryPopup<'_> {
     pub fn new_entry(settings: &Settings) -> Self {
         let mut title_txt = if let Some(auto_title) = &settings.auto_title {
-            TextArea::new(vec![auto_title.resolve()])
+            TextArea::new(vec![auto_title.resolve(settings.date_format)])
         } else {
             TextArea::default()
         };
@@ -88,7 +89,11 @@ impl EntryPopup<'_> {
         let time_format = settings
             .show_entry_time
             .then_some(settings.entry_time_format);
-        let date_txt = TextArea::new(vec![date_input_text(date, time_format)]);
+        let date_txt = TextArea::new(vec![date_input_text(
+            date,
+            settings.date_format,
+            time_format,
+        )]);
 
         let tags_txt = TextArea::default();
 
@@ -110,6 +115,7 @@ impl EntryPopup<'_> {
             show_prompt: settings.show_entry_mood && settings.journal_prompts,
             include_prompt: true,
             prompt_focus_yes: true,
+            date_format: settings.date_format,
             time_format,
             is_edit_entry: false,
             original_date: Some(date.with_timezone(&Utc)),
@@ -130,7 +136,11 @@ impl EntryPopup<'_> {
         let time_format = settings
             .show_entry_time
             .then_some(settings.entry_time_format);
-        let date_txt = TextArea::new(vec![date_input_text(date, time_format)]);
+        let date_txt = TextArea::new(vec![date_input_text(
+            date,
+            settings.date_format,
+            time_format,
+        )]);
 
         let tags = tags_to_text(&entry.tags);
 
@@ -157,6 +167,7 @@ impl EntryPopup<'_> {
             show_prompt: false,
             include_prompt: true,
             prompt_focus_yes: true,
+            date_format: settings.date_format,
             time_format,
             is_edit_entry: true,
             original_date: Some(entry.date),
@@ -632,14 +643,17 @@ impl EntryPopup<'_> {
         let text = self.date_txt.lines()[0].as_str();
         match self.time_format {
             Some(format) => {
+                let (date, clock) = text.split_once(' ').ok_or(backend::datetime::ParseError)?;
+                let date = self.date_format.parse_input(date)?;
+                let normalized = format!("{} {clock}", DateFormat::Default.format_input(date));
                 let format = match format {
                     EntryTimeFormat::TwentyFourHour => "%d-%m-%Y %H:%M",
                     EntryTimeFormat::TwelveHour => "%d-%m-%Y %I:%M %P",
                 };
-                NaiveDateTime::parse_from_str(text, format)
+                NaiveDateTime::parse_from_str(&normalized, format)
                     .map(|value| (value.date(), Some(value.time())))
             }
-            None => NaiveDate::parse_from_str(text, "%d-%m-%Y").map(|date| (date, None)),
+            None => self.date_format.parse_input(text).map(|date| (date, None)),
         }
     }
 
@@ -899,8 +913,12 @@ fn checkbox_lines(
     lines
 }
 
-fn date_input_text(date: DateTime<Local>, time_format: Option<EntryTimeFormat>) -> String {
-    let mut text = format!("{:02}-{:02}-{}", date.day(), date.month(), date.year());
+fn date_input_text(
+    date: DateTime<Local>,
+    date_format: DateFormat,
+    time_format: Option<EntryTimeFormat>,
+) -> String {
+    let mut text = date_format.format_input(date.date_naive());
     if let Some(format) = time_format {
         text.push_str(
             &date

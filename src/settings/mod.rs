@@ -27,10 +27,12 @@ pub mod sqlite_backend;
 pub mod vjournal_backend;
 
 mod auto_title;
+mod date_format;
 pub mod document;
 mod export;
 mod external_editor;
 mod security;
+pub use date_format::DateFormat;
 pub use security::SecuritySettings;
 
 #[derive(Debug, Clone)]
@@ -99,6 +101,8 @@ pub struct Settings {
     #[serde(default)]
     /// Sets the visibility options for the datum of journals when rendered in entries list.
     pub datum_visibility: DatumVisibility,
+    #[serde(default)]
+    pub date_format: DateFormat,
     #[serde(default = "default_show_entry_time")]
     pub show_entry_time: bool,
     #[serde(default)]
@@ -135,6 +139,7 @@ impl Default for Settings {
             history_limit: default_history_limit(),
             colored_tags: default_colored_tags(),
             datum_visibility: Default::default(),
+            date_format: Default::default(),
             show_entry_time: default_show_entry_time(),
             entry_time_format: Default::default(),
             app_state_dir: Default::default(),
@@ -292,6 +297,7 @@ impl Settings {
             history_limit: _,
             colored_tags: _,
             datum_visibility: _,
+            date_format: _,
             show_entry_time: _,
             entry_time_format: _,
             app_state_dir: _,
@@ -609,6 +615,45 @@ kind = "date"
         for settings in [Settings::default(), toml::from_str::<Settings>("").unwrap()] {
             assert!(settings.show_entry_time);
             assert_eq!(settings.entry_time_format, EntryTimeFormat::TwentyFourHour);
+        }
+    }
+
+    #[test]
+    fn date_format_defaults_to_existing_appearance_when_missing() {
+        for settings in [Settings::default(), toml::from_str::<Settings>("").unwrap()] {
+            assert_eq!(settings.date_format, DateFormat::Default);
+        }
+    }
+
+    #[test]
+    fn date_format_preferences_round_trip_without_changing_title_or_time_settings() {
+        for name in DateFormat::CHOICES {
+            let mut settings: Settings = toml::from_str(&format!(
+                "date_format = '{name}'\nshow_entry_time = false\nentry_time_format = '12h'\nauto_title = 'Daily'\n"
+            ))
+            .unwrap();
+            let title = settings.auto_title.clone();
+            let expected = settings.date_format;
+            let reloaded: Settings = toml::from_str(&settings.get_as_text().unwrap()).unwrap();
+            assert_eq!(reloaded.date_format, expected);
+            assert!(!reloaded.show_entry_time);
+            assert_eq!(reloaded.entry_time_format, EntryTimeFormat::TwelveHour);
+            assert_eq!(reloaded.auto_title, title);
+        }
+    }
+
+    #[test]
+    fn date_format_preferences_reject_unsupported_patterns_and_types() {
+        for value in [
+            "'%Y%m%d'",
+            "'%d-%m-%Y %H:%M'",
+            "'locale'",
+            "''",
+            "24",
+            "true",
+            "[]",
+        ] {
+            assert!(toml::from_str::<Settings>(&format!("date_format = {value}")).is_err());
         }
     }
 
