@@ -11,7 +11,12 @@ fn key(code: KeyCode) -> Input {
 }
 
 async fn setup() -> (App<impl DataProvider>, UIComponents<'static>) {
+    setup_for_journal(false).await
+}
+
+async fn setup_for_journal(protected: bool) -> (App<impl DataProvider>, UIComponents<'static>) {
     let mut app = create_default_app();
+    app.data_provide.journal_protected = protected;
     app.settings.sync_os_clipboard = false;
     app.load_entries().await.unwrap();
     let mut ui = UIComponents::new(Styles::default());
@@ -206,19 +211,33 @@ async fn unlocking_through_security_menu_keeps_artwork_and_list_focus() {
 
 #[tokio::test]
 async fn first_enter_preserves_hidden_details() {
-    let (mut app, mut ui) = setup().await;
-    ui.handle_input(
-        &Input::new(KeyCode::Char('o'), KeyModifiers::CONTROL),
-        &mut app,
-    )
-    .await
-    .unwrap();
-    ui.handle_input(&key(KeyCode::Enter), &mut app)
-        .await
-        .unwrap();
-    assert!(!ui.startup_artwork_visible);
-    assert!(ui.is_details_hidden());
-    assert!(!screen(&mut ui, &app).contains("Content 2"));
+    for protected in [false, true] {
+        let (mut app, mut ui) = setup_for_journal(protected).await;
+        let toggle_details = Input::new(KeyCode::Char('o'), KeyModifiers::CONTROL);
+        ui.handle_input(&toggle_details, &mut app).await.unwrap();
+        assert!(ui.is_details_hidden());
+        assert!(!screen(&mut ui, &app).contains("Title 2"));
+
+        ui.handle_input(&toggle_details, &mut app).await.unwrap();
+        let revealed = screen(&mut ui, &app);
+        assert!(revealed.contains("Title 2"));
+        assert!(revealed.contains(ART_MARKER));
+        ui.handle_input(&toggle_details, &mut app).await.unwrap();
+
+        ui.handle_input(&key(KeyCode::Enter), &mut app)
+            .await
+            .unwrap();
+        assert!(!ui.startup_artwork_visible);
+        assert!(ui.is_details_hidden());
+        assert!(!screen(&mut ui, &app).contains("Content 2"));
+
+        ui.handle_input(&toggle_details, &mut app).await.unwrap();
+        assert!(!ui.is_details_hidden());
+        let revealed = screen(&mut ui, &app);
+        assert!(revealed.contains("Content 2"));
+        assert!(!revealed.contains(ART_MARKER));
+        assert!(!ui.has_unsaved());
+    }
 }
 
 #[tokio::test]
