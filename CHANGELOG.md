@@ -4,11 +4,25 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+## 0.26.0 - 2026-12-11
+
 - Open password-protected journals with Hide details enabled after unlocking, preserving the opening artwork and Ctrl-O reveal control
 - Add optional date-format presets in Config → General for entry lists, entry dialogs and new date-based titles, adapted from upstream TUI-Journal
 - Preserve the existing default appearance, local time editing, saved timestamps and the original date format of recovered drafts
 - Show the ASCII artwork in the entry pane whenever a journal opens, keeping it visible while browsing until the first Enter press on the main screen; then resume normal entry previews
 - Update p521 and serde_json to patched releases for newly reported RustSec advisories, and refresh their distribution notices
+
+Close MynaJournal before upgrading. With Homebrew, run `brew update` followed by
+`brew upgrade sebiimaks/tap/myna-journal`. On Debian, install the package matching
+your architecture, for example `sudo apt install ./myna-journal_0.26.0-1_amd64.deb`.
+Existing journals, passwords and settings are preserved; no conversion is needed
+from 0.25.0.
+
+Protected journals now start with details hidden after unlocking. Press **Ctrl-O**
+to reveal the text. The entry pane shows the opening artwork until the first
+main-screen **Enter** press, which preserves Hide details. Choose an optional date
+preset in **Config → General → Date format**; the default retains the existing
+date display and saved timestamps are unchanged.
 
 ## 0.25.0 - 2026-12-03
 
