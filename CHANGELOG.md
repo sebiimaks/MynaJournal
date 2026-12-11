@@ -4,6 +4,7 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+- Open password-protected journals with Hide details enabled after unlocking, preserving the opening artwork and Ctrl-O reveal control
 - Add optional date-format presets in Config → General for entry lists, entry dialogs and new date-based titles, adapted from upstream TUI-Journal
 - Preserve the existing default appearance, local time editing, saved timestamps and the original date format of recovered drafts
 - Show the ASCII artwork in the entry pane whenever a journal opens, keeping it visible while browsing until the first Enter press on the main screen; then resume normal entry previews

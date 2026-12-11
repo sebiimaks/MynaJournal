@@ -218,6 +218,10 @@ then on, moving through the list previews entries normally. Confirming a dialog
 does not dismiss the artwork. The artwork also appears when the note pane is
 empty and has enough room to display it.
 
+Password-protected journals also start with **Hide details** enabled after
+unlocking. Press `Ctrl-O` to reveal the scrambled text; opening an entry with
+`Enter` keeps details hidden until you choose to reveal them.
+
 These shortcuts apply in normal mode, with the Entries pane focused where an
 entry-list action is involved. In insertion mode, letters are ordinary text.
 

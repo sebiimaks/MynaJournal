@@ -10,8 +10,8 @@ use futures_util::StreamExt;
 use backend::{DataProvider, journal::JournalProvider};
 
 use super::keymap::Input;
-use super::ui::Styles;
 use super::ui::ui_functions::render_message_centered;
+use super::ui::{Styles, UICommand};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum HandleInputReturnType {
@@ -207,6 +207,11 @@ where
 
     ui_components.set_current_entry(app.entries.first().map(|entry| entry.id), &mut app);
     ui_components.show_startup_artwork();
+    if app.journal_is_protected() {
+        UICommand::ToggleDetailsHidden
+            .execute(&mut ui_components, &mut app)
+            .await?;
+    }
 
     draw_ui(terminal, &mut app, &mut ui_components)?;
 
@@ -672,16 +677,18 @@ mod tests {
         backend: StartupBackend,
         pending_cmd: Option<PendingCliCommand>,
     ) -> (Terminal<StartupBackend>, anyhow::Error) {
-        startup_for_journal(backend, pending_cmd, None).await
+        startup_for_journal(backend, pending_cmd, None, false).await
     }
 
     async fn startup_for_journal(
         backend: StartupBackend,
         pending_cmd: Option<PendingCliCommand>,
         journal_name: Option<String>,
+        protected: bool,
     ) -> (Terminal<StartupBackend>, anyhow::Error) {
         let dir = tempfile::tempdir().unwrap();
         let mut app = crate::app::test::create_default_app();
+        app.data_provide.journal_protected = protected;
         let mut settings = app.settings.clone();
         settings.app_state_dir = Some(dir.path().join("state"));
         settings.sync_os_clipboard = false;
@@ -772,20 +779,31 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn opening_and_reopening_managed_and_direct_journals_shows_artwork() {
+    async fn journal_startup_shows_artwork_and_hides_protected_details_on_every_open() {
         for name in [None, Some("Personal".to_owned())] {
-            for _ in 0..2 {
-                let (terminal, error) =
-                    startup_for_journal(StartupBackend::dirty(200, 64), None, name.clone()).await;
-                assert_eq!(error.to_string(), "stopped after frame");
-                assert_clean_first_frame(&terminal, ".,;rrc%JkkZZZZZZkk%scr!;,.");
-                let text: String = terminal.backend().frames[0]
-                    .content
-                    .iter()
-                    .map(Cell::symbol)
-                    .collect();
-                assert!(!text.contains("Content 1"));
-                assert!(!text.contains("Content 2"));
+            for protected in [false, true] {
+                for _ in 0..2 {
+                    let (terminal, error) = startup_for_journal(
+                        StartupBackend::dirty(200, 64),
+                        None,
+                        name.clone(),
+                        protected,
+                    )
+                    .await;
+                    assert_eq!(error.to_string(), "stopped after frame");
+                    assert_clean_first_frame(&terminal, ".,;rrc%JkkZZZZZZkk%scr!;,.");
+                    let text: String = terminal.backend().frames[0]
+                        .content
+                        .iter()
+                        .map(Cell::symbol)
+                        .collect();
+                    assert!(!text.contains("Content 1"));
+                    assert!(!text.contains("Content 2"));
+                    assert_eq!(text.contains("Title 1"), !protected);
+                    assert_eq!(text.contains("Title 2"), !protected);
+                    assert_eq!(text.contains("Tag 1"), !protected);
+                    assert_eq!(text.contains("Tag 2"), !protected);
+                }
             }
         }
     }
