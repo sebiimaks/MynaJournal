@@ -286,12 +286,23 @@ impl JournalSelector {
             Screen::Delete { .. } => 6,
         };
         let height = (content_height + footer_height + message_height + 4).min(bounds.height);
-        let (dialog, wordmark) = selector_layout(bounds, width, height);
+        let version = Line::from(vec![
+            Span::raw("Version "),
+            Span::styled(env!("CARGO_PKG_VERSION"), menu_key_style()),
+        ]);
+        let SelectorLayout {
+            dialog,
+            wordmark,
+            version: version_area,
+        } = selector_layout(bounds, width, height, version.width() as u16);
         if let Some((wordmark_area, text)) = wordmark {
             frame.render_widget(
                 Paragraph::new(text).style(Style::from(styles.editor.block_normal_inactive)),
                 wordmark_area,
             );
+        }
+        if let Some(version_area) = version_area {
+            frame.render_widget(Paragraph::new(version), version_area);
         }
 
         let block = Block::default()
@@ -486,22 +497,34 @@ fn centered(bounds: Rect, width: u16, height: u16) -> Rect {
     )
 }
 
-fn selector_layout(bounds: Rect, width: u16, height: u16) -> (Rect, Option<(Rect, &'static str)>) {
+struct SelectorLayout {
+    dialog: Rect,
+    wordmark: Option<(Rect, &'static str)>,
+    version: Option<Rect>,
+}
+
+fn selector_layout(bounds: Rect, width: u16, height: u16, version_width: u16) -> SelectorLayout {
     for wordmark in [WORDMARK, "MynaJournal"] {
         let text = Text::raw(wordmark);
         let text_width = text.width() as u16;
         let text_height = text.height() as u16;
         let group_height = height + text_height + 2;
         if bounds.width >= text_width && bounds.height >= group_height {
-            let group = centered(bounds, bounds.width, group_height);
-            return (
-                Rect::new(
-                    bounds.x + (bounds.width - width) / 2,
-                    group.y + text_height + 2,
-                    width,
-                    height,
-                ),
-                Some((
+            let show_version = bounds.width >= version_width && bounds.height >= group_height + 3;
+            let group = centered(
+                bounds,
+                bounds.width,
+                group_height + if show_version { 3 } else { 0 },
+            );
+            let dialog = Rect::new(
+                bounds.x + (bounds.width - width) / 2,
+                group.y + text_height + 2,
+                width,
+                height,
+            );
+            return SelectorLayout {
+                dialog,
+                wordmark: Some((
                     Rect::new(
                         bounds.x + (bounds.width - text_width) / 2,
                         group.y,
@@ -510,10 +533,22 @@ fn selector_layout(bounds: Rect, width: u16, height: u16) -> (Rect, Option<(Rect
                     ),
                     wordmark,
                 )),
-            );
+                version: show_version.then(|| {
+                    Rect::new(
+                        bounds.x + (bounds.width - version_width) / 2,
+                        dialog.bottom() + 2,
+                        version_width,
+                        1,
+                    )
+                }),
+            };
         }
     }
-    (centered(bounds, width, height), None)
+    SelectorLayout {
+        dialog: centered(bounds, width, height),
+        wordmark: None,
+        version: None,
+    }
 }
 
 #[cfg(test)]
@@ -750,7 +785,7 @@ mod tests {
     }
 
     #[test]
-    fn wordmark_and_selector_are_centred_in_a_vertical_group() {
+    fn wordmark_selector_and_version_are_centred_with_matching_gaps() {
         for (width, height) in [(200, 60), (100, 30), (80, 24), (65, 24)] {
             let mut selector = JournalSelector::new(journals());
             let terminal = draw(&mut selector, width, height);
@@ -788,7 +823,11 @@ mod tests {
             let right = rows[title_y].chars().position(|cell| cell == '┐').unwrap();
             assert_eq!(right - left + 1, controls.width() + 4);
             assert!((left + right + 1).abs_diff(usize::from(width)) <= 1);
-            let controls_row = rows.iter().find(|row| row.contains(controls)).unwrap();
+            let (controls_y, controls_row) = rows
+                .iter()
+                .enumerate()
+                .find(|(_, row)| row.contains(controls))
+                .unwrap();
             assert_eq!(
                 controls_row
                     .chars()
@@ -801,7 +840,28 @@ mod tests {
                 .iter()
                 .position(|row| row.chars().nth(left) == Some('└'))
                 .unwrap();
-            assert!((wordmark_y + bottom + 1).abs_diff(usize::from(height)) <= 1);
+            let version = format!("Version {}", env!("CARGO_PKG_VERSION"));
+            let (version_y, version_x) = rows
+                .iter()
+                .enumerate()
+                .find_map(|(y, row)| row.find(&version).map(|x| (y, x)))
+                .unwrap();
+            assert_eq!(version_y, bottom + 3);
+            assert!((2 * version_x + version.width()).abs_diff(usize::from(width)) <= 1);
+            assert!((wordmark_y + version_y + 1).abs_diff(usize::from(height)) <= 1);
+            let buffer = terminal.backend().buffer();
+            let label_style = buffer[(left as u16 + 2, controls_y as u16)].style();
+            let key_style = buffer[(left as u16 + 2 + 6, controls_y as u16)].style();
+            for offset in 0..version.len() {
+                assert_eq!(
+                    buffer[((version_x + offset) as u16, version_y as u16)].style(),
+                    if offset < "Version ".len() {
+                        label_style
+                    } else {
+                        key_style
+                    }
+                );
+            }
             assert!(rows.iter().any(|row| row.contains("Personal")));
             assert!(!screen(&terminal).contains("rrc%JkkZZ"));
         }
@@ -841,7 +901,12 @@ mod tests {
 
     #[test]
     fn small_screens_keep_selected_journal_and_highlighted_controls_visible() {
-        for (width, height) in [(100, 30), (80, 24), (60, 18), (31, 12)] {
+        for (width, height, version_visible) in [
+            (100, 30, true),
+            (80, 24, false),
+            (60, 18, false),
+            (31, 12, false),
+        ] {
             let mut choices = journals();
             choices.extend((0..25).map(|index| JournalChoice {
                 id: format!("journal-{index}"),
@@ -853,6 +918,7 @@ mod tests {
             selector.handle_event(key(KeyCode::End));
             let terminal = draw(&mut selector, width, height);
             let output = screen(&terminal);
+            assert_eq!(output.contains("Version "), version_visible);
             for text in [
                 "Select Journal",
                 "Journal 24",
