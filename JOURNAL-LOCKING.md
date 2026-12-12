@@ -55,7 +55,7 @@ after only some old files or staging files have been removed. Recovery checks th
 retained journal, key header and cleanup targets before continuing; replaced or
 unexpected files are preserved for manual recovery.
 
-The upgraded format requires this release or newer. There is no downgrade action;
+The upgraded format requires MynaJournal 0.26.1 or newer. There is no downgrade action;
 use your pre-upgrade backup in a separate profile if an older release is needed.
 Old backups and previously copied ciphertext remain protected by their original
 X25519 keys and are not made post-quantum secure by upgrading the live journal.

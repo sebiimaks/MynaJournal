@@ -4,10 +4,28 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+## 0.26.1 - 2026-12-12
+
 - Use age's ML-KEM-768 + X25519 post-quantum hybrid for newly protected journals
 - Add Security → Upgrade journal encryption for existing X25519 journals, with current-password verification, a fresh key, verified encrypted staging and interruption recovery; upgraded journals require this release or newer
 - Stop journal conversion on failed storage flushes and resume interrupted cleanup using durable ownership records; test directory-sync failures in macOS and Linux CI
 - Make the first main-screen Enter dismiss the opening artwork and show details without entering edit mode or changing selection; subsequent Enter presses keep their usual behavior
+
+Close MynaJournal before upgrading. With Homebrew, run `brew update` followed by
+`brew upgrade sebiimaks/tap/myna-journal`. On Debian, install the package matching
+your architecture, for example `sudo apt install ./myna-journal_0.26.1-1_amd64.deb`.
+Installing this release preserves existing journals, passwords and settings;
+existing encrypted journals remain readable without conversion.
+
+The first main-screen **Enter** now previews the selected entry and shows details
+without changing mode or focus. A later **Enter** performs its usual action.
+
+Newly protected journals use post-quantum hybrid encryption. To upgrade an existing
+encrypted journal, first make a native backup including its `.myna-lock.json`
+header, then choose **! → Security → Upgrade journal encryption** and enter the
+current password. This is an explicit conversion, not part of installing the app.
+Upgraded journals require MynaJournal **0.26.1 or newer**; old backups retain their
+original encryption. See the [journal upgrade guide](https://github.com/sebiimaks/MynaJournal/blob/v0.26.1/JOURNAL-LOCKING.md#upgrading-older-encrypted-journals).
 
 ## 0.26.0 - 2026-12-11
 
