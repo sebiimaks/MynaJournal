@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+- Clarify the entry deletion confirmation to refer to the selected journal entry
+- Show the app version beneath the opening journal selector, with the version number highlighted like its command keys
+
 ## 0.26.1 - 2026-12-12
 
 - Use age's ML-KEM-768 + X25519 post-quantum hybrid for newly protected journals

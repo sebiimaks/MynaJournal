@@ -197,7 +197,7 @@ pub fn exec_delete_current_entry<D: DataProvider>(
     app: &App<D>,
 ) -> CmdResult {
     if app.current_entry_id.is_some() {
-        let msg = MsgBoxType::Question("Do you want to remove the current journal?".into());
+        let msg = MsgBoxType::Question("Do you want to remove the selected journal entry?".into());
         let msg_actions = MsgBoxActions::YesNo;
         ui_components.show_msg_box(msg, msg_actions, Some(UICommand::DeleteCurrentEntry));
     }
