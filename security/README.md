@@ -132,7 +132,7 @@ Regression tests cover interrupted cleanup and real directory-sync syscall
 failures; run `python3 scripts/test-journal-durability.py` on macOS or Linux.
 
 The reverse-compatibility evidence above applies to the retained legacy formats;
-new PQ journal ciphertext requires this release or newer.
+new PQ journal ciphertext requires MynaJournal 0.26.1 or newer.
 
 ## Remaining reviewed exceptions
 
