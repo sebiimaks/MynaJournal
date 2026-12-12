@@ -20,10 +20,69 @@ use std::{
 };
 use zeroize::{Zeroize, Zeroizing};
 
-pub const RECORD_VERSION: u32 = 2;
+pub const LEGACY_RECORD_VERSION: u32 = 2;
+pub const RECORD_VERSION: u32 = 3;
 const HEADER_FORMAT: &str = "myna-journal/locked-journal";
 const RECORD_FORMAT: &str = "myna-journal/locked-record";
 const SCRYPT_FACTOR: u8 = 18;
+
+pub(crate) fn is_record_version(version: u32) -> bool {
+    matches!(version, LEGACY_RECORD_VERSION | RECORD_VERSION)
+}
+
+#[derive(Clone)]
+enum JournalKey {
+    Legacy(age::x25519::Identity),
+    Pq(age::pq::Identity),
+}
+
+impl JournalKey {
+    fn generate() -> Self {
+        Self::Pq(age::pq::Identity::generate())
+    }
+
+    fn to_public(&self) -> String {
+        match self {
+            Self::Legacy(key) => key.to_public().to_string(),
+            Self::Pq(key) => key.to_public().to_string(),
+        }
+    }
+
+    fn to_string(&self) -> SecretString {
+        match self {
+            Self::Legacy(key) => key.to_string(),
+            Self::Pq(key) => key.to_string(),
+        }
+    }
+
+    fn identity(&self) -> &dyn age::Identity {
+        match self {
+            Self::Legacy(key) => key,
+            Self::Pq(key) => key,
+        }
+    }
+
+    fn encrypt(&self, plaintext: &[u8]) -> Result<String, age::EncryptError> {
+        match self {
+            Self::Legacy(key) => age::encrypt_and_armor(&key.to_public(), plaintext),
+            Self::Pq(key) => age::encrypt_and_armor(&key.to_public(), plaintext),
+        }
+    }
+
+    fn header_version(&self) -> u32 {
+        match self {
+            Self::Legacy(_) => 1,
+            Self::Pq(_) => 2,
+        }
+    }
+
+    fn record_version(&self) -> u32 {
+        match self {
+            Self::Legacy(_) => LEGACY_RECORD_VERSION,
+            Self::Pq(_) => RECORD_VERSION,
+        }
+    }
+}
 
 #[derive(Clone, Debug)]
 pub enum JournalBackend {
@@ -121,11 +180,14 @@ struct AuthenticatedFields<'a> {
     identity: &'a str,
     record: &'a JournalRecord,
 }
-fn record_authenticator(key: &age::x25519::Identity, payload: &Payload) -> Result<Hmac<Sha256>> {
+fn record_authenticator(key: &JournalKey, payload: &Payload) -> Result<Hmac<Sha256>> {
     let secret = key.to_string();
     let mut derivation = Hmac::<Sha256>::new_from_slice(secret.expose_secret().as_bytes())
         .context("Invalid journal authentication key")?;
-    derivation.update(b"MynaJournal/record-authentication-key/v1");
+    derivation.update(match key {
+        JournalKey::Legacy(_) => b"MynaJournal/record-authentication-key/v1",
+        JournalKey::Pq(_) => b"MynaJournal/record-authentication-key/v2",
+    });
     let key = Zeroizing::new(<[u8; 32]>::from(derivation.finalize().into_bytes()));
     let mut mac = Hmac::<Sha256>::new_from_slice(key.as_ref())
         .context("Invalid journal authentication key")?;
@@ -138,7 +200,7 @@ fn record_authenticator(key: &age::x25519::Identity, payload: &Payload) -> Resul
     mac.update(&bytes);
     Ok(mac)
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Transition {
     version: u32,
@@ -146,6 +208,56 @@ struct Transition {
     old_hash: Option<String>,
     new_hash: Option<String>,
     header: Option<Header>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cleanup: Option<Cleanup>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Cleanup {
+    header: Option<Header>,
+    previous: Option<CleanupIdentity>,
+    work: Option<CleanupIdentity>,
+    legacy_stage: Option<CleanupIdentity>,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CleanupIdentity {
+    directory: bool,
+    #[cfg(unix)]
+    device: u64,
+    #[cfg(unix)]
+    inode: u64,
+    #[cfg(not(unix))]
+    created: std::time::SystemTime,
+}
+
+impl CleanupIdentity {
+    fn read(path: &Path) -> Result<Option<Self>> {
+        let metadata = match fs::symlink_metadata(path) {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error.into()),
+        };
+        ensure!(
+            !metadata.file_type().is_symlink() && (metadata.is_file() || metadata.is_dir()),
+            "Journal cleanup target was replaced"
+        );
+        #[cfg(unix)]
+        use std::os::unix::fs::MetadataExt;
+        Ok(Some(Self {
+            directory: metadata.is_dir(),
+            #[cfg(unix)]
+            device: metadata.dev(),
+            #[cfg(unix)]
+            inode: metadata.ino(),
+            #[cfg(not(unix))]
+            created: metadata
+                .created()
+                .context("Identifying journal cleanup target")?,
+        }))
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -209,7 +321,7 @@ pub struct JournalProvider {
     backend: JournalBackend,
     native: Option<Native>,
     header: Option<Header>,
-    key: Option<age::x25519::Identity>,
+    key: Option<JournalKey>,
     lease: File,
     deleted: HashMap<u32, Option<String>>,
     loaded: bool,
@@ -375,7 +487,7 @@ impl JournalProvider {
         &mut self,
         records: Vec<JournalRecord>,
         header: Option<Header>,
-        key: Option<age::x25519::Identity>,
+        key: Option<JournalKey>,
         old_hash: Option<String>,
     ) -> Result<()> {
         self.reload_required = true;
@@ -395,6 +507,7 @@ impl JournalProvider {
         let stage_backend = self.backend.at(stage_path.clone());
         let mut transition = Transition {
             version: 2,
+            cleanup: None,
             token: token.clone(),
             old_hash: old_hash.clone(),
             new_hash: None,
@@ -476,56 +589,74 @@ impl JournalProvider {
                     )?;
                 }
             }
-            let actual = native_await!(&mut stage, load_all_entries)?;
+            stage.close().await;
+            let mut verification = Native::open(&stage_backend).await?;
+            let actual = native_await!(&mut verification, load_all_entries);
+            verification.close().await;
+            let actual = actual?;
             ensure!(
                 actual.len() == records.len() + usize::from(header.is_some()),
                 "Journal conversion lost entries"
             );
-            let mut expected: Vec<_> = records
-                .iter()
-                .map(|r| {
-                    let mut e = r.entry.clone();
-                    e.id = 0;
-                    serde_json::to_string(&e)
-                })
-                .collect::<std::result::Result<_, _>>()?;
-            let mut found = Vec::new();
+            let mut expected = Zeroizing::new(
+                records
+                    .iter()
+                    .map(|r| {
+                        let mut record = r.clone();
+                        record.entry.id = 0;
+                        if header.is_some() {
+                            serde_json::to_string(&record)
+                        } else {
+                            serde_json::to_string(&record.entry)
+                        }
+                    })
+                    .collect::<std::result::Result<Vec<_>, _>>()?,
+            );
+            let mut found = Zeroizing::new(Vec::new());
+            let mut markers = 0;
             for entry in actual {
-                let mut entry = if let Some(h) = &header {
+                if let Some(h) = &header {
                     let marker = is_marker(h, &entry);
-                    let decrypted =
-                        decrypt_record(h, key.as_ref().context("Missing journal key")?, entry)?
-                            .entry;
+                    let mut record =
+                        decrypt_record(h, key.as_ref().context("Missing journal key")?, entry)?;
                     if marker {
+                        markers += 1;
                         continue;
                     }
-                    decrypted
+                    record.entry.id = 0;
+                    found.push(serde_json::to_string(&record)?);
                 } else {
-                    entry
-                };
-                entry.id = 0;
-                found.push(serde_json::to_string(&entry)?);
+                    let mut entry = entry;
+                    entry.id = 0;
+                    found.push(serde_json::to_string(&entry)?);
+                }
             }
+            ensure!(
+                markers == usize::from(header.is_some()),
+                "Journal conversion marker verification failed"
+            );
             expected.sort();
             found.sort();
             ensure!(expected == found, "Journal conversion verification failed");
-            stage.close().await;
             Ok::<_, anyhow::Error>(())
         }
         .await;
         if let Err(error) = staged {
-            remove_transaction_directory(&work, &token)?;
-            fs::remove_file(self.backend.pending_path())?;
-            sync_parent(self.backend.path())?;
+            begin_cleanup(&self.backend, &mut transition)?;
+            finish_cleanup(&self.backend, &transition)?;
             return Err(error);
         }
-        sync_parent(&stage_path)?;
+        sync_staged_store(&stage_path)?;
         if store_hash(self.backend.path())? != old_hash {
-            remove_transaction_directory(&work, &token)?;
-            fs::remove_file(self.backend.pending_path())?;
-            sync_parent(self.backend.path())?;
+            transition.old_hash = store_hash(self.backend.path())?;
+            begin_cleanup(&self.backend, &mut transition)?;
+            finish_cleanup(&self.backend, &transition)?;
             bail!("Journal changed during conversion; no changes were published");
         }
+        ensure!(
+            serde_json::to_vec(&read_header(&self.backend)?)? == serde_json::to_vec(&self.header)?,
+            "Journal protection changed during conversion; no changes were published"
+        );
         transition.new_hash = Some(store_hash(&stage_path)?.context("Missing staged journal")?);
         write_json(&self.backend.pending_path(), &transition)?;
         if let Some(native) = self.native.take() {
@@ -577,6 +708,11 @@ impl DataProvider for JournalProvider {
     }
     fn is_journal_protected(&self) -> bool {
         self.header.is_some()
+    }
+    fn journal_encryption_upgrade_available(&self) -> bool {
+        self.header
+            .as_ref()
+            .is_some_and(|header| header.version == 1)
     }
     fn journal_reload_required(&self) -> bool {
         self.reload_required
@@ -656,8 +792,43 @@ impl DataProvider for JournalProvider {
             }
         }
         let (key, header) = tokio::task::spawn_blocking(move || {
-            let key = crate::protection::new_journal_key();
+            let key = JournalKey::generate();
             let header = wrap_key(&key, &password)?;
+            Ok::<_, anyhow::Error>((key, header))
+        })
+        .await??;
+        self.convert(records, Some(header), Some(key), old_hash)
+            .await
+    }
+    async fn upgrade_journal_encryption(&mut self, password: SecretString) -> Result<()> {
+        self.check()?;
+        let old = self
+            .header
+            .as_ref()
+            .context("Journal is not protected")?
+            .clone();
+        ensure!(
+            old.version == 1,
+            "Journal already uses post-quantum encryption"
+        );
+        let old_key = unwrap_key_async(&old, password.clone()).await?;
+        self.check()?;
+        self.reload_required = true;
+        self.key = Some(old_key);
+        if self.native.is_none() {
+            self.native = Some(Native::open(&self.backend).await?);
+        }
+        let old_hash = store_hash(self.backend.path())?;
+        let records = self.records().await?;
+        let (key, header) = tokio::task::spawn_blocking(move || {
+            let key = JournalKey::generate();
+            let header = wrap_key(&key, &password)?;
+            // Verify the password-protected key as well as the staged records.
+            let verified = unwrap_key(&header, &password)?;
+            ensure!(
+                verified.to_public() == key.to_public(),
+                "Journal key verification failed"
+            );
             Ok::<_, anyhow::Error>((key, header))
         })
         .await??;
@@ -865,7 +1036,7 @@ impl DataProvider for JournalProvider {
             dto.entries.iter().all(|entry| entry
                 .protection
                 .as_ref()
-                .is_none_or(|p| p.version != RECORD_VERSION)),
+                .is_none_or(|p| !is_record_version(p.version))),
             "Whole-journal ciphertext requires its original key header and a native restore"
         );
         self.ready().await?;
@@ -945,9 +1116,9 @@ fn is_record(entry: &Entry) -> bool {
     entry
         .protection
         .as_ref()
-        .is_some_and(|p| p.version == RECORD_VERSION)
+        .is_some_and(|p| is_record_version(p.version))
 }
-fn wrap_key(key: &age::x25519::Identity, password: &SecretString) -> Result<Header> {
+fn wrap_key(key: &JournalKey, password: &SecretString) -> Result<Header> {
     ensure!(
         !password.expose_secret().is_empty() && password.expose_secret().len() <= 4096,
         "Enter a nonempty password of at most 4096 bytes"
@@ -959,19 +1130,17 @@ fn wrap_key(key: &age::x25519::Identity, password: &SecretString) -> Result<Head
             .context("Encrypting journal key")?;
     Ok(Header {
         format: HEADER_FORMAT.into(),
-        version: 1,
-        identity: key.to_public().to_string(),
+        version: key.header_version(),
+        identity: key.to_public(),
         wrapped_key,
     })
 }
-async fn unwrap_key_async(
-    header: &Header,
-    password: SecretString,
-) -> Result<age::x25519::Identity> {
+async fn unwrap_key_async(header: &Header, password: SecretString) -> Result<JournalKey> {
     let header = header.clone();
     tokio::task::spawn_blocking(move || unwrap_key(&header, &password)).await?
 }
-fn unwrap_key(header: &Header, password: &SecretString) -> Result<age::x25519::Identity> {
+fn unwrap_key(header: &Header, password: &SecretString) -> Result<JournalKey> {
+    validate_header(header)?;
     ensure!(
         password.expose_secret().len() <= 4096,
         "Password is too long"
@@ -989,20 +1158,20 @@ fn unwrap_key(header: &Header, password: &SecretString) -> Result<age::x25519::I
     let mut bytes = Zeroizing::new(Vec::new());
     reader.take(257).read_to_end(&mut bytes)?;
     ensure!(bytes.len() <= 256, "Invalid journal key");
-    let key: age::x25519::Identity = std::str::from_utf8(&bytes)?
-        .parse()
-        .map_err(|_| anyhow::anyhow!("Invalid journal key"))?;
+    let secret = std::str::from_utf8(&bytes)?;
+    let key = match header.version {
+        1 => secret.parse().map(JournalKey::Legacy),
+        2 => secret.parse().map(JournalKey::Pq),
+        _ => bail!("Unsupported journal protection version"),
+    }
+    .map_err(|_| anyhow::anyhow!("Invalid journal key"))?;
     ensure!(
-        key.to_public().to_string() == header.identity,
+        key.to_public() == header.identity,
         "Journal key identity does not match"
     );
     Ok(key)
 }
-fn encrypt_record(
-    header: &Header,
-    key: &age::x25519::Identity,
-    record: &JournalRecord,
-) -> Result<Entry> {
+fn encrypt_record(header: &Header, key: &JournalKey, record: &JournalRecord) -> Result<Entry> {
     encrypt_record_identity(header, key, record, crate::protection::new_note_identity())
 }
 fn is_marker(header: &Header, entry: &Entry) -> bool {
@@ -1013,10 +1182,14 @@ fn is_marker(header: &Header, entry: &Entry) -> bool {
 }
 fn encrypt_record_identity(
     header: &Header,
-    key: &age::x25519::Identity,
+    key: &JournalKey,
     record: &JournalRecord,
     identity: String,
 ) -> Result<Entry> {
+    ensure!(
+        header.version == key.header_version() && header.identity == key.to_public(),
+        "Journal key identity does not match"
+    );
     ensure!(
         record.entry.protection.is_none(),
         "Individually protected entries must be unlocked before adding them to a protected journal"
@@ -1037,8 +1210,9 @@ fn encrypt_record_identity(
         plaintext.len() <= MAX_PAYLOAD_BYTES,
         "Journal entry exceeds the encrypted size limit"
     );
-    let ciphertext =
-        age::encrypt_and_armor(&key.to_public(), &plaintext).context("Encrypting journal entry")?;
+    let ciphertext = key
+        .encrypt(&plaintext)
+        .context("Encrypting journal entry")?;
     ensure!(
         ciphertext.len() <= MAX_CIPHERTEXT_BYTES,
         "Journal entry exceeds the encrypted size limit"
@@ -1052,16 +1226,12 @@ fn encrypt_record_identity(
         None,
     )
     .with_protection(EncryptedNote {
-        version: RECORD_VERSION,
+        version: key.record_version(),
         identity,
         ciphertext,
     }))
 }
-fn decrypt_record(
-    header: &Header,
-    key: &age::x25519::Identity,
-    entry: Entry,
-) -> Result<JournalRecord> {
+fn decrypt_record(header: &Header, key: &JournalKey, entry: Entry) -> Result<JournalRecord> {
     entry.validate_protection()?;
     ensure!(
         is_record(&entry) && entry.title == "Locked entry" && entry.date == DateTime::UNIX_EPOCH,
@@ -1071,13 +1241,17 @@ fn decrypt_record(
         .protection
         .as_ref()
         .context("Missing encrypted entry")?;
+    ensure!(
+        header.version == key.header_version() && envelope.version == key.record_version(),
+        "Journal entry encryption version does not match its key header"
+    );
     let decryptor = age::Decryptor::new(age::armor::ArmoredReader::new(
         envelope.ciphertext.as_bytes(),
     ))
     .context("Invalid encrypted entry")?;
     ensure!(!decryptor.is_scrypt(), "Invalid journal entry key type");
     let reader = decryptor
-        .decrypt(std::iter::once(key as &dyn age::Identity))
+        .decrypt(std::iter::once(key.identity()))
         .context("Journal entry is damaged or belongs to another journal")?;
     let mut plaintext = Zeroizing::new(Vec::new());
     reader
@@ -1144,12 +1318,17 @@ fn read_bounded(path: &Path, limit: usize) -> Result<Vec<u8>> {
 }
 fn validate_header(header: &Header) -> Result<()> {
     ensure!(
-        header.format == HEADER_FORMAT && header.version == 1,
+        header.format == HEADER_FORMAT && matches!(header.version, 1 | 2),
         "Unsupported journal protection version"
     );
     ensure!(
-        crate::protection::valid_note_identity(&header.identity)
-            && header.wrapped_key.len() <= 8192,
+        match header.version {
+            1 =>
+                header.identity.len() == 62
+                    && crate::protection::valid_note_identity(&header.identity),
+            2 => crate::protection::valid_pq_identity(&header.identity),
+            _ => false,
+        } && header.wrapped_key.len() <= 8192,
         "Invalid journal key header"
     );
     Ok(())
@@ -1183,6 +1362,24 @@ fn sync_parent(path: &Path) -> Result<()> {
     #[cfg(unix)]
     File::open(path.parent().context("Missing journal parent directory")?)?.sync_all()?;
     Ok(())
+}
+fn sync_staged_store(path: &Path) -> Result<()> {
+    let metadata = fs::symlink_metadata(path)?;
+    ensure!(
+        !metadata.file_type().is_symlink() && (metadata.is_file() || metadata.is_dir()),
+        "Invalid staged journal store"
+    );
+    if metadata.is_dir() {
+        #[cfg(unix)]
+        File::open(path)?
+            .sync_all()
+            .context("Syncing staged journal directory")?;
+    } else {
+        File::open(path)?
+            .sync_all()
+            .context("Syncing staged journal file")?;
+    }
+    sync_parent(path)
 }
 fn random_token() -> String {
     use rand::RngCore;
@@ -1369,18 +1566,11 @@ fn validate_transaction_directory(path: &Path, token: &str) -> Result<fs::Metada
     }
     Ok(after)
 }
-fn remove_transaction_directory(path: &Path, token: &str) -> Result<()> {
-    if !exists(path)? {
-        return Ok(());
-    }
-    validate_transaction_directory(path, token)?;
-    fs::remove_dir_all(path)?;
-    sync_parent(path)
-}
 fn read_transition(backend: &JournalBackend) -> Result<Transition> {
     let tx: Transition = serde_json::from_slice(&read_bounded(&backend.pending_path(), 32768)?)?;
     ensure!(
-        matches!(tx.version, 1 | 2)
+        matches!(tx.version, 1..=3)
+            && (tx.version == 3) == tx.cleanup.is_some()
             && tx.token.len() == 32
             && tx.token.bytes().all(|b| b.is_ascii_hexdigit()),
         "Invalid journal conversion record"
@@ -1393,13 +1583,170 @@ fn read_transition(backend: &JournalBackend) -> Result<Transition> {
     if let Some(h) = &tx.header {
         validate_header(h)?;
     }
+    if let Some(cleanup) = &tx.cleanup {
+        if let Some(header) = &cleanup.header {
+            validate_header(header)?;
+        }
+        ensure!(
+            cleanup.work.is_none() || cleanup.legacy_stage.is_none(),
+            "Invalid journal cleanup layout"
+        );
+        ensure!(
+            tx.new_hash.is_some() || cleanup.previous.is_none(),
+            "Uncommitted journal cleanup cannot remove the original store"
+        );
+        if tx.new_hash.is_some() {
+            ensure!(
+                serde_json::to_vec(&cleanup.header)? == serde_json::to_vec(&tx.header)?,
+                "Journal cleanup key header does not match"
+            );
+        }
+    }
     Ok(tx)
 }
+
+// The pending intent lives outside every deletion target. Once this record is
+// durable, cleanup no longer relies on intact contents or an owner.json that it
+// may already have deleted. The retained journal and target identities are still
+// checked on every retry.
+fn begin_cleanup(backend: &JournalBackend, tx: &mut Transition) -> Result<()> {
+    ensure!(
+        matches!(tx.version, 1 | 2) && tx.cleanup.is_none(),
+        "Invalid journal cleanup state"
+    );
+    let current = store_hash(backend.path())?;
+    ensure!(
+        current.as_ref() == tx.new_hash.as_ref().or(tx.old_hash.as_ref()),
+        "Journal changed during conversion cleanup"
+    );
+    let header = read_header(backend)?;
+    if tx.new_hash.is_some() {
+        ensure!(
+            serde_json::to_vec(&header)? == serde_json::to_vec(&tx.header)?,
+            "Journal key header changed during conversion cleanup"
+        );
+        sync_staged_store(backend.path())?;
+    } else {
+        ensure!(
+            tx.version == 2,
+            "An older preview interrupted this conversion; preserve the journal and staging files for manual recovery"
+        );
+    }
+    let previous = sibling(backend.path(), &format!(".myna-previous-{}", tx.token));
+    let previous_identity = CleanupIdentity::read(&previous)?;
+    if previous_identity.is_some() {
+        ensure!(
+            tx.new_hash.is_some() && store_hash(&previous)? == tx.old_hash,
+            "Original journal changed during conversion cleanup"
+        );
+    }
+    let work = transaction_directory(backend, &tx.token);
+    let legacy_stage = sibling(backend.path(), &format!(".myna-stage-{}", tx.token));
+    let work_identity = CleanupIdentity::read(&work)?;
+    let legacy_identity = CleanupIdentity::read(&legacy_stage)?;
+    if tx.version == 2 {
+        ensure!(
+            legacy_identity.is_none(),
+            "Unexpected legacy journal staging data"
+        );
+        if work_identity.is_some() {
+            validate_transaction_directory(&work, &tx.token)?;
+        }
+    } else {
+        ensure!(
+            work_identity.is_none(),
+            "Unexpected journal migration directory"
+        );
+    }
+    let stage = if tx.version == 2 {
+        work.join("store")
+    } else {
+        legacy_stage
+    };
+    if tx.new_hash.is_some() && exists(&stage)? {
+        ensure!(
+            store_hash(&stage)? == tx.new_hash,
+            "Unexpected staged journal data"
+        );
+    }
+    tx.cleanup = Some(Cleanup {
+        header,
+        previous: previous_identity,
+        work: work_identity,
+        legacy_stage: legacy_identity,
+    });
+    tx.version = 3;
+    write_json(&backend.pending_path(), tx)
+}
+
+fn check_cleanup_target(path: &Path, expected: Option<&CleanupIdentity>) -> Result<()> {
+    if let Some(actual) = CleanupIdentity::read(path)? {
+        ensure!(
+            Some(&actual) == expected,
+            "Journal cleanup target was replaced: {}",
+            path.display()
+        );
+    }
+    Ok(())
+}
+
+fn finish_cleanup(backend: &JournalBackend, tx: &Transition) -> Result<()> {
+    let cleanup = tx
+        .cleanup
+        .as_ref()
+        .context("Missing journal cleanup record")?;
+    ensure!(
+        store_hash(backend.path())?.as_ref() == tx.new_hash.as_ref().or(tx.old_hash.as_ref()),
+        "Journal changed during conversion cleanup"
+    );
+    ensure!(
+        serde_json::to_vec(&read_header(backend)?)? == serde_json::to_vec(&cleanup.header)?,
+        "Journal key header changed during conversion cleanup"
+    );
+    if tx.new_hash.is_some() {
+        sync_staged_store(backend.path())?;
+    }
+    if cleanup.header.is_some() {
+        File::open(backend.header_path())?.sync_all()?;
+    }
+    sync_parent(&backend.header_path())?;
+    let targets = [
+        (
+            sibling(backend.path(), &format!(".myna-previous-{}", tx.token)),
+            cleanup.previous.as_ref(),
+        ),
+        (
+            transaction_directory(backend, &tx.token),
+            cleanup.work.as_ref(),
+        ),
+        (
+            sibling(backend.path(), &format!(".myna-stage-{}", tx.token)),
+            cleanup.legacy_stage.as_ref(),
+        ),
+    ];
+    for (path, expected) in &targets {
+        check_cleanup_target(path, *expected)?;
+    }
+    for (path, expected) in targets {
+        check_cleanup_target(&path, expected)?;
+        if exists(&path)? {
+            remove_store(&path)?;
+        }
+        // An earlier unlink can have succeeded before its directory flush failed.
+        sync_parent(&path)?;
+    }
+    fs::remove_file(backend.pending_path())?;
+    sync_parent(backend.path())
+}
+
 fn recover(backend: &JournalBackend) -> Result<()> {
     if !exists(&backend.pending_path())? {
         return Ok(());
     }
-    let tx = read_transition(backend)?;
+    let mut tx = read_transition(backend)?;
+    if tx.cleanup.is_some() {
+        return finish_cleanup(backend, &tx);
+    }
     let work = (tx.version == 2).then(|| transaction_directory(backend, &tx.token));
     if let Some(work) = &work
         && exists(work)?
@@ -1421,19 +1768,15 @@ fn recover(backend: &JournalBackend) -> Result<()> {
             current == tx.old_hash && !exists(&previous)?,
             "Journal changed during an interrupted conversion; manual recovery is required"
         );
-        remove_transaction_directory(
-            work.as_ref().expect("version 2 has a migration directory"),
-            &tx.token,
-        )?;
-        fs::remove_file(backend.pending_path())?;
-        sync_parent(backend.path())?;
-        return Ok(());
+        begin_cleanup(backend, &mut tx)?;
+        return finish_cleanup(backend, &tx);
     };
     if current.as_ref() != Some(new_hash) {
         ensure!(
             store_hash(&stage)?.as_ref() == Some(new_hash),
             "Incomplete journal conversion: staged data is missing or changed; preserve the store and conversion files for recovery"
         );
+        sync_staged_store(&stage)?;
         if current.is_some() {
             ensure!(
                 current == tx.old_hash && !exists(&previous)?,
@@ -1453,6 +1796,9 @@ fn recover(backend: &JournalBackend) -> Result<()> {
         }
         sync_parent(backend.path())?;
     }
+    // Even older ready intents must make the replacement durable before the
+    // original key header can be overwritten.
+    sync_staged_store(backend.path())?;
     match &tx.header {
         Some(header) => write_json(&backend.header_path(), header)?,
         None => {
@@ -1462,26 +1808,8 @@ fn recover(backend: &JournalBackend) -> Result<()> {
             }
         }
     }
-    if exists(&previous)? {
-        ensure!(
-            store_hash(&previous)? == tx.old_hash,
-            "Original journal changed during conversion cleanup"
-        );
-        remove_store(&previous)?;
-    }
-    if exists(&stage)? {
-        ensure!(
-            store_hash(&stage)?.as_ref() == Some(new_hash),
-            "Unexpected staged journal data"
-        );
-        remove_store(&stage)?;
-    }
-    if let Some(work) = &work {
-        remove_transaction_directory(work, &tx.token)?;
-    }
-    fs::remove_file(backend.pending_path())?;
-    sync_parent(backend.path())?;
-    Ok(())
+    begin_cleanup(backend, &mut tx)?;
+    finish_cleanup(backend, &tx)
 }
 fn is_native_lock(path: &Path) -> Result<bool> {
     if path
@@ -1570,6 +1898,18 @@ fn preflight(backend: &JournalBackend) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "journal/pq_tests.rs"]
+mod pq_tests;
+
+#[cfg(test)]
+#[path = "journal/cleanup_tests.rs"]
+mod cleanup_tests;
+
+#[cfg(all(test, unix, any(feature = "file", feature = "vjournal")))]
+#[path = "journal/durability_tests.rs"]
+mod durability_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1989,11 +2329,11 @@ mod tests {
             let records = provider.journal_records().await.unwrap();
             external_edit(&backend).await;
             let after = store_hash(backend.path()).unwrap();
-            let key = crate::protection::new_journal_key();
+            let key = JournalKey::Legacy(crate::protection::new_journal_key());
             let header = Header {
                 format: HEADER_FORMAT.into(),
                 version: 1,
-                identity: key.to_public().to_string(),
+                identity: key.to_public(),
                 wrapped_key: String::new(),
             };
             assert!(
@@ -2029,15 +2369,16 @@ mod tests {
         let stage = sibling(backend.path(), &format!(".myna-stage-{token}"));
         let previous = sibling(backend.path(), &format!(".myna-previous-{token}"));
         fs::write(&stage, "encrypted replacement").unwrap();
-        let key = crate::protection::new_journal_key();
+        let key = JournalKey::Legacy(crate::protection::new_journal_key());
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
-            identity: key.to_public().to_string(),
+            identity: key.to_public(),
             wrapped_key: String::new(),
         };
         let tx = Transition {
             version: 1,
+            cleanup: None,
             token,
             old_hash: store_hash(backend.path()).unwrap(),
             new_hash: store_hash(&stage).unwrap(),
@@ -2079,6 +2420,7 @@ mod tests {
             }
             let tx = Transition {
                 version: 2,
+                cleanup: None,
                 token,
                 old_hash: store_hash(backend.path()).unwrap(),
                 new_hash: store_hash(&stage).unwrap(),
@@ -2170,11 +2512,11 @@ mod tests {
     }
     #[test]
     fn ciphertext_created_with_only_the_public_recipient_is_rejected() {
-        let key = crate::protection::new_journal_key();
+        let key = JournalKey::Legacy(crate::protection::new_journal_key());
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
-            identity: key.to_public().to_string(),
+            identity: key.to_public(),
             wrapped_key: String::new(),
         };
         let identity = crate::protection::new_note_identity();
@@ -2188,11 +2530,9 @@ mod tests {
             },
             authentication: [0; 32],
         };
-        let recipient = key.to_public();
-        let ciphertext =
-            age::encrypt_and_armor(&recipient, &serde_json::to_vec(&forged).unwrap()).unwrap();
+        let ciphertext = key.encrypt(&serde_json::to_vec(&forged).unwrap()).unwrap();
         let envelope = EncryptedNote {
-            version: RECORD_VERSION,
+            version: key.record_version(),
             identity,
             ciphertext,
         };
@@ -2211,11 +2551,11 @@ mod tests {
     #[tokio::test]
     async fn plain_stores_reject_raw_journal_ciphertext_before_any_write() {
         let dir = tempfile::tempdir().unwrap();
-        let key = crate::protection::new_journal_key();
+        let key = JournalKey::Legacy(crate::protection::new_journal_key());
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
-            identity: key.to_public().to_string(),
+            identity: key.to_public(),
             wrapped_key: String::new(),
         };
         let encrypted = encrypt_record(
@@ -2288,6 +2628,7 @@ mod tests {
             let original_header = fs::read(backend.header_path()).unwrap();
             let tx = Transition {
                 version: 2,
+                cleanup: None,
                 token: random_token(),
                 old_hash: store_hash(backend.path()).unwrap(),
                 new_hash: None,
@@ -2329,6 +2670,7 @@ mod tests {
         fs::write(backend.path(), "original").unwrap();
         let tx = Transition {
             version: 2,
+            cleanup: None,
             token: random_token(),
             old_hash: store_hash(backend.path()).unwrap(),
             new_hash: None,
@@ -2352,6 +2694,7 @@ mod tests {
         fs::write(backend.path(), "original").unwrap();
         let tx = Transition {
             version: 1,
+            cleanup: None,
             token: random_token(),
             old_hash: store_hash(backend.path()).unwrap(),
             new_hash: None,
@@ -2384,16 +2727,14 @@ mod tests {
     }
     #[test]
     fn journal_keys_reject_non_passphrase_envelopes() {
-        let key = crate::protection::new_journal_key();
+        let key = JournalKey::Legacy(crate::protection::new_journal_key());
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
-            identity: key.to_public().to_string(),
-            wrapped_key: age::encrypt_and_armor(
-                &key.to_public(),
-                key.to_string().expose_secret().as_bytes(),
-            )
-            .unwrap(),
+            identity: key.to_public(),
+            wrapped_key: key
+                .encrypt(key.to_string().expose_secret().as_bytes())
+                .unwrap(),
         };
         let error = unwrap_key(&header, &password()).err().unwrap();
         assert_eq!(error.to_string(), "Invalid journal key protection");
@@ -2401,11 +2742,11 @@ mod tests {
 
     #[test]
     fn journal_records_reject_passphrase_and_non_x25519_envelopes() {
-        let key = crate::protection::new_journal_key();
+        let key = JournalKey::Legacy(crate::protection::new_journal_key());
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
-            identity: key.to_public().to_string(),
+            identity: key.to_public(),
             wrapped_key: String::new(),
         };
         let record = JournalRecord {
@@ -2453,11 +2794,11 @@ mod tests {
 
     #[tokio::test]
     async fn journal_records_reject_tampering_and_cross_journal_keys() {
-        let key = crate::protection::new_journal_key();
+        let key = JournalKey::Legacy(crate::protection::new_journal_key());
         let header = Header {
             format: HEADER_FORMAT.into(),
             version: 1,
-            identity: key.to_public().to_string(),
+            identity: key.to_public(),
             wrapped_key: String::new(),
         };
         let record = JournalRecord {
@@ -2471,7 +2812,14 @@ mod tests {
         let mut changed = encrypted.clone();
         changed.protection.as_mut().unwrap().identity = crate::protection::new_note_identity();
         assert!(decrypt_record(&header, &key, changed).is_err());
-        assert!(decrypt_record(&header, &crate::protection::new_journal_key(), encrypted).is_err());
+        assert!(
+            decrypt_record(
+                &header,
+                &JournalKey::Legacy(crate::protection::new_journal_key()),
+                encrypted
+            )
+            .is_err()
+        );
     }
     #[derive(Deserialize)]
     struct LegacyFixture {

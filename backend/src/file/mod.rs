@@ -294,7 +294,7 @@ impl FileDataProvider {
             .entry(0)?
             .protection
             .as_ref()
-            .is_some_and(|p| p.version == crate::journal::RECORD_VERSION)
+            .is_some_and(|p| crate::journal::is_record_version(p.version))
         {
             document.uid.to_string()
         } else {

@@ -407,6 +407,10 @@ encrypted in-memory drafts; unlock them again to save before quitting.
 To protect an entire journal, use **! → Security → Journal protection**. Opening
 it then requires its password, and closing it returns to a **Locked** row in the
 journal selector. All saved entry fields remain encrypted while it is open.
+Newly protected journals use age’s post-quantum hybrid encryption. Existing
+X25519 journals stay readable and can be upgraded explicitly through
+**! → Security → Upgrade journal encryption** after making a native backup.
+See [upgrading encrypted journals](JOURNAL-LOCKING.md#upgrading-older-encrypted-journals).
 
 **Hide details: Ctrl-O** works in every journal, including unencrypted journals.
 It scrambles entry titles, tags and content while keeping dates and times visible.

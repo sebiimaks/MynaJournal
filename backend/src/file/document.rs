@@ -54,7 +54,7 @@ impl JournalDocument {
         let created = if draft
             .protection
             .as_ref()
-            .is_some_and(|p| p.version == crate::journal::RECORD_VERSION)
+            .is_some_and(|p| crate::journal::is_record_version(p.version))
         {
             DateTime::UNIX_EPOCH.fixed_offset()
         } else {
@@ -371,6 +371,51 @@ mod tests {
             assert_eq!(parsed.entry(17).unwrap(), original.entry(17).unwrap());
             assert_eq!(parsed.uid, original.uid);
             assert_eq!(parsed.created, original.created);
+        }
+    }
+
+    #[test]
+    fn journal_envelopes_round_trip_without_revealing_creation_time() {
+        for (version, identity) in [
+            (
+                crate::journal::LEGACY_RECORD_VERSION,
+                crate::protection::new_note_identity(),
+            ),
+            (
+                crate::journal::RECORD_VERSION,
+                crate::protection::new_note_identity(),
+            ),
+            (
+                crate::journal::RECORD_VERSION,
+                age::pq::Identity::generate().to_public().to_string(),
+            ),
+        ] {
+            let entry = Entry::new(
+                0,
+                DateTime::UNIX_EPOCH,
+                "Locked entry".into(),
+                String::new(),
+                Vec::new(),
+                None,
+            )
+            .with_protection(EncryptedNote {
+                version,
+                identity,
+                ciphertext:
+                    "-----BEGIN AGE ENCRYPTED FILE-----\ndGVzdA==\n-----END AGE ENCRYPTED FILE-----\n"
+                        .into(),
+            });
+            let document = JournalDocument::new(
+                &EntryDraft::from_entry(entry.clone()),
+                DateTime::parse_from_rfc3339("2026-10-23T19:42:18+10:00").unwrap(),
+            )
+            .unwrap();
+            assert_eq!(document.created, DateTime::UNIX_EPOCH.fixed_offset());
+            let text = document.text().unwrap();
+            assert!(!text.contains("2026-10-23"));
+            let parsed = JournalDocument::parse(&text).unwrap().unwrap();
+            assert_eq!(parsed.entry(0).unwrap(), entry);
+            assert_eq!(parsed.created, DateTime::UNIX_EPOCH.fixed_offset());
         }
     }
 

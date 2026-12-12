@@ -94,6 +94,59 @@ fn journal_protection_actions_use_live_state_and_never_stage_a_configuration_fla
     );
 }
 
+#[test]
+fn encryption_upgrade_is_available_only_for_legacy_journals_and_never_edits_settings() {
+    let (_directory, mut popup) = popup("colored_tags = true\n", "");
+    let original = popup.settings_document.text();
+    select(&mut popup, Tab::Security, &[]);
+    assert!(
+        !popup
+            .tab_fields()
+            .any(|field| matches!(field.kind, Kind::JournalUpgrade | Kind::JournalEncryption))
+    );
+    popup.set_journal_protected(true);
+    popup.set_journal_encryption_upgrade_available(true);
+    let encryption_index = popup
+        .tab_fields()
+        .position(|field| matches!(field.kind, Kind::JournalEncryption))
+        .unwrap();
+    popup.selected[popup.tab] = encryption_index;
+    assert_eq!(
+        popup.value(popup.current_field()),
+        Some(Value::String("Legacy X25519".into()))
+    );
+    assert_eq!(key(&mut popup, KeyCode::Enter), ConfigAction::Keep);
+    assert!(popup.editor.is_none());
+    key(&mut popup, KeyCode::Down);
+    assert_eq!(
+        key(&mut popup, KeyCode::Enter),
+        ConfigAction::UpgradeJournalEncryption
+    );
+    key(&mut popup, KeyCode::Char('d'));
+    assert_eq!(popup.settings_document.text(), original);
+    assert!(!popup.is_dirty());
+    popup.set_journal_encryption_upgrade_available(false);
+    assert!(
+        !popup
+            .tab_fields()
+            .any(|field| matches!(field.kind, Kind::JournalUpgrade))
+    );
+    let encryption = popup
+        .tab_fields()
+        .find(|field| matches!(field.kind, Kind::JournalEncryption))
+        .unwrap();
+    assert_eq!(
+        popup.value(encryption),
+        Some(Value::String("Post-quantum hybrid".into()))
+    );
+    popup.set_journal_protected(false);
+    assert!(
+        !popup
+            .tab_fields()
+            .any(|field| matches!(field.kind, Kind::JournalEncryption))
+    );
+}
+
 fn select(popup: &mut ConfigPopup, tab: Tab, path: &[&str]) {
     if tab == Tab::Appearance && popup.themes_document.is_none() {
         popup.edit_selected_theme();

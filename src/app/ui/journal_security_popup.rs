@@ -21,6 +21,7 @@ pub enum JournalPasswordAction {
     UnlockEntry(u32),
     Enable,
     Change,
+    Upgrade,
     Disable,
 }
 
@@ -38,12 +39,14 @@ pub enum JournalSecurityAction {
         new: SecretString,
     },
     Disable(SecretString),
+    Upgrade(SecretString),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Stage {
     ConfirmEnable,
     ConfirmDisable,
+    ConfirmUpgrade,
     Current,
     New,
     Confirm,
@@ -91,6 +94,7 @@ impl JournalSecurityPopup {
         match action {
             JournalPasswordAction::Enable => Stage::ConfirmEnable,
             JournalPasswordAction::Disable => Stage::ConfirmDisable,
+            JournalPasswordAction::Upgrade => Stage::ConfirmUpgrade,
             _ => Stage::Current,
         }
     }
@@ -192,7 +196,10 @@ impl JournalSecurityPopup {
             .min(self.error_scroll_max);
             return JournalSecurityAction::Keep;
         }
-        if matches!(self.stage, Stage::ConfirmDisable | Stage::ConfirmEnable) {
+        if matches!(
+            self.stage,
+            Stage::ConfirmDisable | Stage::ConfirmEnable | Stage::ConfirmUpgrade
+        ) {
             match input.key_code {
                 KeyCode::Char('y' | 'Y') => {
                     self.stage = if self.stage == Stage::ConfirmEnable {
@@ -203,6 +210,13 @@ impl JournalSecurityPopup {
                     self.error = None;
                 }
                 KeyCode::Char('n' | 'N') => return JournalSecurityAction::Close,
+                KeyCode::Up => self.error_scroll = self.error_scroll.saturating_sub(1),
+                KeyCode::Down => {
+                    self.error_scroll = self
+                        .error_scroll
+                        .saturating_add(1)
+                        .min(self.error_scroll_max)
+                }
                 _ => {}
             }
             return JournalSecurityAction::Keep;
@@ -262,6 +276,11 @@ impl JournalSecurityPopup {
                         password: std::mem::take(&mut *self.current).into(),
                     };
                 }
+                JournalPasswordAction::Upgrade => {
+                    return JournalSecurityAction::Upgrade(
+                        std::mem::take(&mut *self.current).into(),
+                    );
+                }
                 JournalPasswordAction::Disable => {
                     return JournalSecurityAction::Disable(
                         std::mem::take(&mut *self.current).into(),
@@ -287,14 +306,21 @@ impl JournalSecurityPopup {
                     }
                 };
             }
-            Stage::ConfirmDisable | Stage::ConfirmEnable | Stage::Failure => {}
+            Stage::ConfirmDisable
+            | Stage::ConfirmEnable
+            | Stage::ConfirmUpgrade
+            | Stage::Failure => {}
         }
         self.error = None;
         JournalSecurityAction::Keep
     }
 
     pub fn render_widget(&mut self, frame: &mut Frame, bounds: Rect, styles: &Styles) {
-        let area = centered_rect_exact_dimensions(56, 12, bounds);
+        let area = if self.stage == Stage::ConfirmUpgrade {
+            centered_rect_exact_dimensions(64, 16, bounds)
+        } else {
+            centered_rect_exact_dimensions(56, 12, bounds)
+        };
         let style = Style::from(styles.general.input_block_active);
         let title = if self.stage == Stage::Failure {
             " Journal Protection Error "
@@ -304,6 +330,7 @@ impl JournalSecurityPopup {
                 JournalPasswordAction::UnlockEntry(_) => " Unlock Entry ",
                 JournalPasswordAction::Enable => " Protect Journal ",
                 JournalPasswordAction::Change => " Change Journal Password ",
+                JournalPasswordAction::Upgrade => " Upgrade Journal Encryption ",
                 JournalPasswordAction::Disable => " Remove Journal Protection ",
             }
         };
@@ -322,13 +349,25 @@ impl JournalSecurityPopup {
         if content.is_empty() {
             return;
         }
-        let confirmation = matches!(self.stage, Stage::ConfirmDisable | Stage::ConfirmEnable);
+        let confirmation = matches!(
+            self.stage,
+            Stage::ConfirmDisable | Stage::ConfirmEnable | Stage::ConfirmUpgrade
+        );
         let footer = if self.stage == Stage::Failure {
             Line::from(vec![
                 Span::styled("↑/↓", menu_key_style()),
                 Span::raw(": scroll | "),
                 Span::styled("Enter/Esc", menu_key_style()),
                 Span::raw(": close"),
+            ])
+        } else if self.stage == Stage::ConfirmUpgrade {
+            Line::from(vec![
+                Span::styled("↑/↓", menu_key_style()),
+                Span::raw(": scroll | "),
+                Span::styled("Y", menu_key_style()),
+                Span::raw(": upgrade | "),
+                Span::styled("Esc/N", menu_key_style()),
+                Span::raw(": cancel"),
             ])
         } else if confirmation {
             Line::from(vec![
@@ -382,7 +421,15 @@ impl JournalSecurityPopup {
             return;
         }
         if confirmation {
-            let mut lines = if self.stage == Stage::ConfirmEnable {
+            let mut lines = if self.stage == Stage::ConfirmUpgrade {
+                vec![
+                    Line::from("Upgrade to post-quantum hybrid encryption?"),
+                    Line::from("Make a native backup before continuing."),
+                    Line::from("Older releases cannot open the upgraded journal."),
+                    Line::from("Every entry is re-encrypted and verified."),
+                    Line::from("Your current password stays the same."),
+                ]
+            } else if self.stage == Stage::ConfirmEnable {
                 vec![
                     Line::from("Protect this journal with one password?"),
                     Line::from("Existing entry passwords will be replaced."),
@@ -402,12 +449,17 @@ impl JournalSecurityPopup {
                     Style::default().fg(styles.msgbox.error),
                 ));
             }
-            frame.render_widget(
-                Paragraph::new(lines)
-                    .alignment(Alignment::Center)
-                    .wrap(Wrap { trim: false }),
-                body,
-            );
+            let paragraph = Paragraph::new(lines)
+                .alignment(Alignment::Center)
+                .wrap(Wrap { trim: false });
+            self.error_scroll_max = u16::try_from(
+                paragraph
+                    .line_count(body.width)
+                    .saturating_sub(usize::from(body.height)),
+            )
+            .unwrap_or(u16::MAX);
+            self.error_scroll = self.error_scroll.min(self.error_scroll_max);
+            frame.render_widget(paragraph.scroll((self.error_scroll, 0)), body);
             return;
         }
         let width = 32.min(body.width);
@@ -680,6 +732,75 @@ mod tests {
             key(&mut popup, KeyCode::Enter),
             JournalSecurityAction::Disable(_)
         ));
+    }
+
+    #[test]
+    fn upgrade_requires_explicit_confirmation_and_current_password() {
+        let mut popup = JournalSecurityPopup::new(JournalPasswordAction::Upgrade);
+        assert!(matches!(
+            key(&mut popup, KeyCode::Enter),
+            JournalSecurityAction::Keep
+        ));
+        assert!(popup.stage == Stage::ConfirmUpgrade);
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|frame| popup.render_widget(frame, frame.area(), &Styles::default()))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect();
+        assert!(text.contains("Older releases cannot open the upgraded journal."));
+        assert!(text.contains("Make a native backup before continuing."));
+        assert!(text.contains("Your current password stays the same."));
+        key(&mut popup, KeyCode::Char('y'));
+        assert!(matches!(
+            key(&mut popup, KeyCode::Enter),
+            JournalSecurityAction::Keep
+        ));
+        type_password(&mut popup, "current password");
+        let JournalSecurityAction::Upgrade(password) = key(&mut popup, KeyCode::Enter) else {
+            panic!("Expected encryption upgrade");
+        };
+        assert_eq!(password.expose_secret(), "current password");
+        assert!(
+            popup.current.is_empty() && popup.password.is_empty() && popup.confirmation.is_empty()
+        );
+        popup.show_error("Incorrect password".into());
+        assert!(popup.stage == Stage::ConfirmUpgrade);
+        assert!(matches!(
+            key(&mut popup, KeyCode::Char('n')),
+            JournalSecurityAction::Close
+        ));
+    }
+
+    #[test]
+    fn upgrade_confirmation_can_be_scrolled_in_a_short_terminal() {
+        let mut popup = JournalSecurityPopup::new(JournalPasswordAction::Upgrade);
+        let mut terminal = Terminal::new(TestBackend::new(30, 8)).unwrap();
+        terminal
+            .draw(|frame| popup.render_widget(frame, frame.area(), &Styles::default()))
+            .unwrap();
+        assert!(popup.error_scroll_max > 0);
+        for _ in 0..50 {
+            key(&mut popup, KeyCode::Down);
+        }
+        assert_eq!(popup.error_scroll, popup.error_scroll_max);
+        terminal
+            .draw(|frame| popup.render_widget(frame, frame.area(), &Styles::default()))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect();
+        assert!(text.contains("stays the same."));
+        assert!(text.contains("cancel"));
     }
 
     #[test]

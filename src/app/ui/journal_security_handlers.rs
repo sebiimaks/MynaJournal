@@ -61,6 +61,10 @@ impl UIComponents<'_> {
                     converting = true;
                     app.enable_journal_protection(password).await?;
                 }
+                JournalSecurityAction::Upgrade(password) => {
+                    converting = true;
+                    app.upgrade_journal_encryption(password).await?;
+                }
                 JournalSecurityAction::Change { current, new } => {
                     app.change_journal_password(current, new).await?
                 }
@@ -81,6 +85,9 @@ impl UIComponents<'_> {
                 for popup in &mut self.popup_stack {
                     if let Popup::Config(popup) = popup {
                         popup.set_journal_protected(app.journal_is_protected());
+                        popup.set_journal_encryption_upgrade_available(
+                            app.data_provide.journal_encryption_upgrade_available(),
+                        );
                     }
                 }
                 if refresh_editor {
@@ -104,6 +111,9 @@ impl UIComponents<'_> {
                     for popup in &mut self.popup_stack {
                         if let Popup::Config(popup) = popup {
                             popup.set_journal_protected(app.journal_is_protected());
+                            popup.set_journal_encryption_upgrade_available(
+                                app.data_provide.journal_encryption_upgrade_available(),
+                            );
                         }
                     }
                     self.editor = Editor::new();

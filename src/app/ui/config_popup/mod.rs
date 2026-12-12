@@ -34,6 +34,7 @@ pub enum ConfigAction {
     SaveLayout(u16),
     EnableJournalProtection,
     ChangeJournalPassword,
+    UpgradeJournalEncryption,
     DisableJournalProtection,
     MoveJournal,
 }
@@ -70,6 +71,7 @@ pub struct ConfigPopup {
     page_size: usize,
     context_scroll: usize,
     journal_protected: bool,
+    journal_encryption_upgrade_available: bool,
 }
 
 impl ConfigPopup {
@@ -140,6 +142,7 @@ impl ConfigPopup {
             page_size: 5,
             context_scroll: 0,
             journal_protected: false,
+            journal_encryption_upgrade_available: false,
         })
     }
 
@@ -153,6 +156,28 @@ impl ConfigPopup {
 
     pub fn set_journal_protected(&mut self, protected: bool) {
         self.journal_protected = protected;
+        if !protected {
+            self.journal_encryption_upgrade_available = false;
+        }
+        self.clamp_security_selection();
+    }
+
+    pub fn set_journal_encryption_upgrade_available(&mut self, available: bool) {
+        self.journal_encryption_upgrade_available = self.journal_protected && available;
+        self.clamp_security_selection();
+    }
+
+    fn field_visible(&self, field: &Field) -> bool {
+        match field.kind {
+            Kind::JournalPassword | Kind::JournalEncryption => self.journal_protected,
+            Kind::JournalUpgrade => {
+                self.journal_protected && self.journal_encryption_upgrade_available
+            }
+            _ => true,
+        }
+    }
+
+    fn clamp_security_selection(&mut self) {
         let tab = Tab::ALL
             .iter()
             .position(|tab| *tab == Tab::Security)
@@ -161,7 +186,7 @@ impl ConfigPopup {
             .fields
             .iter()
             .filter(|field| field.tab == Tab::Security)
-            .filter(|field| protected || !matches!(field.kind, Kind::JournalPassword))
+            .filter(|field| self.field_visible(field))
             .count();
         self.selected[tab] = self.selected[tab].min(count.saturating_sub(1));
     }
@@ -217,7 +242,7 @@ impl ConfigPopup {
         self.fields
             .iter()
             .filter(|field| field.tab == self.current_tab())
-            .filter(|field| self.journal_protected || !matches!(field.kind, Kind::JournalPassword))
+            .filter(|field| self.field_visible(field))
     }
 
     fn current_field(&self) -> &Field {
@@ -230,6 +255,17 @@ impl ConfigPopup {
         match field.kind {
             Kind::JournalProtection => return Some(Value::Boolean(self.journal_protected)),
             Kind::JournalPassword => return Some(Value::String("Enter to change".into())),
+            Kind::JournalUpgrade => return Some(Value::String("Enter to upgrade".into())),
+            Kind::JournalEncryption => {
+                return Some(Value::String(
+                    if self.journal_encryption_upgrade_available {
+                        "Legacy X25519"
+                    } else {
+                        "Post-quantum hybrid"
+                    }
+                    .into(),
+                ));
+            }
             Kind::MoveJournal => return Some(Value::String("Enter to move".into())),
             _ => {}
         }
@@ -250,7 +286,11 @@ impl ConfigPopup {
     fn active_value(&self, field: &Field) -> Option<Value> {
         if matches!(
             field.kind,
-            Kind::JournalProtection | Kind::JournalPassword | Kind::MoveJournal
+            Kind::JournalProtection
+                | Kind::JournalPassword
+                | Kind::JournalEncryption
+                | Kind::JournalUpgrade
+                | Kind::MoveJournal
         ) {
             return self.value(field);
         }
@@ -281,7 +321,13 @@ impl ConfigPopup {
         if matches!(field.kind, Kind::JournalProtection) {
             return Some(Value::Boolean(false));
         }
-        if matches!(field.kind, Kind::JournalPassword | Kind::MoveJournal) {
+        if matches!(
+            field.kind,
+            Kind::JournalPassword
+                | Kind::JournalEncryption
+                | Kind::JournalUpgrade
+                | Kind::MoveJournal
+        ) {
             return None;
         }
         if field.tab == Tab::Layout {
@@ -431,6 +477,8 @@ impl ConfigPopup {
                 }
                 Kind::JournalProtection => return ConfigAction::EnableJournalProtection,
                 Kind::JournalPassword => return ConfigAction::ChangeJournalPassword,
+                Kind::JournalUpgrade => return ConfigAction::UpgradeJournalEncryption,
+                Kind::JournalEncryption => {}
                 Kind::MoveJournal => return ConfigAction::MoveJournal,
                 _ => self.begin_edit(),
             },
@@ -650,7 +698,11 @@ impl ConfigPopup {
         }
         if matches!(
             field.kind,
-            Kind::JournalProtection | Kind::JournalPassword | Kind::MoveJournal
+            Kind::JournalProtection
+                | Kind::JournalPassword
+                | Kind::JournalEncryption
+                | Kind::JournalUpgrade
+                | Kind::MoveJournal
         ) {
             self.status = "Use Enter to change journal protection.".into();
             self.error = false;
@@ -676,7 +728,11 @@ impl ConfigPopup {
         ensure!(
             !matches!(
                 field.kind,
-                Kind::JournalProtection | Kind::JournalPassword | Kind::MoveJournal
+                Kind::JournalProtection
+                    | Kind::JournalPassword
+                    | Kind::JournalEncryption
+                    | Kind::JournalUpgrade
+                    | Kind::MoveJournal
             ),
             "Journal protection requires password verification."
         );
@@ -849,7 +905,11 @@ impl ConfigPopup {
                 let value = self.value(field);
                 let source = if matches!(
                     field.kind,
-                    Kind::JournalProtection | Kind::JournalPassword | Kind::MoveJournal
+                    Kind::JournalProtection
+                        | Kind::JournalPassword
+                        | Kind::JournalEncryption
+                        | Kind::JournalUpgrade
+                        | Kind::MoveJournal
                 ) {
                     "journal"
                 } else if field.tab == Tab::Layout {
