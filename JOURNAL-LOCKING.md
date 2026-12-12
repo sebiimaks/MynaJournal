@@ -11,9 +11,10 @@ Cancel choices still apply to unsaved edits. Exiting the process also discards t
 session key. Saved entries remain encrypted while the journal is open.
 
 After unlocking, the journal opens with **Hide details** enabled: entry titles,
-tags and content are scrambled. Press `Ctrl-O` to reveal them. Each reopening
-starts hidden again. The entry pane keeps its opening artwork until the first
-main-screen `Enter` press; revealing the entry does not turn off Hide details.
+tags and content are scrambled. Each reopening starts hidden again. The first
+main-screen `Enter` dismisses the opening artwork and shows details, keeping the
+current mode and list focus. Press `Enter` again to edit. `Ctrl-O` remains
+available to hide or show details; later `Enter` presses preserve that choice.
 
 Security also offers **Change journal password** while protection is enabled.
 To remove protection, select **Journal protection** again and press `Enter`.

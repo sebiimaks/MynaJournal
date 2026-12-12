@@ -86,7 +86,11 @@ fn standard_text<D: DataProvider>(ui: &UIComponents, app: &App<D>) -> Line<'stat
     let mut parts = vec![
         command_text(quit_label, &ui.global_keymaps, UICommand::Quit),
         command_text(
-            "Edit content",
+            if ui.startup_artwork_visible {
+                "Show entries"
+            } else {
+                "Edit content"
+            },
             &ui.global_keymaps,
             UICommand::StartEditEntryContent,
         ),
