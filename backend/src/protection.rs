@@ -20,14 +20,14 @@ const PAYLOAD_FORMAT: &str = "tui-journal/protected-note";
 const ARMOR_BEGIN: &str = "-----BEGIN AGE ENCRYPTED FILE-----";
 const ARMOR_END: &str = "-----END AGE ENCRYPTED FILE-----";
 
-/// Generate the public identifier used by the existing note and journal formats.
+/// Generate a random public identifier, not an encryption key for the note.
 pub fn new_note_identity() -> String {
     new_journal_key().to_public().to_string()
 }
 
 #[allow(
     deprecated,
-    reason = "Journal format v1/v2 uses X25519 keys; keep existing journals readable by older releases"
+    reason = "Keep the established random note identifier format and legacy journal fixtures"
 )]
 pub(crate) fn new_journal_key() -> age::x25519::Identity {
     age::x25519::Identity::generate()
@@ -35,10 +35,14 @@ pub(crate) fn new_journal_key() -> age::x25519::Identity {
 
 #[allow(
     deprecated,
-    reason = "Validate the X25519 public identifiers stored in note/journal format v1/v2"
+    reason = "Validate the established random identifiers used by protected notes and journal records"
 )]
 pub(crate) fn valid_note_identity(identity: &str) -> bool {
-    identity.parse::<age::x25519::Recipient>().is_ok()
+    identity.len() == 62 && identity.parse::<age::x25519::Recipient>().is_ok()
+}
+
+pub(crate) fn valid_pq_identity(identity: &str) -> bool {
+    identity.len() <= 2048 && identity.parse::<age::pq::Recipient>().is_ok()
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -60,17 +64,16 @@ impl fmt::Debug for EncryptedNote {
 
 impl EncryptedNote {
     pub fn validate(&self) -> Result<(), ProtectionError> {
-        if !matches!(
-            self.version,
-            PROTECTION_VERSION | crate::journal::RECORD_VERSION
-        ) {
+        if self.version != PROTECTION_VERSION && !crate::journal::is_record_version(self.version) {
             return Err(ProtectionError::UnsupportedVersion);
         }
         if self.ciphertext.len() > MAX_CIPHERTEXT_BYTES {
             return Err(ProtectionError::TooLarge);
         }
-        if self.identity.len() != 62
-            || !valid_note_identity(&self.identity)
+        let valid_identity = valid_note_identity(&self.identity)
+            || (self.version == crate::journal::RECORD_VERSION
+                && valid_pq_identity(&self.identity));
+        if !valid_identity
             || !self.ciphertext.starts_with(ARMOR_BEGIN)
             || !self
                 .ciphertext
@@ -393,6 +396,58 @@ mod tests {
     fn replace_payload(entry: &mut Entry, payload: &Value) {
         entry.protection.as_mut().unwrap().ciphertext =
             fixture_ciphertext(&serde_json::to_vec(payload).unwrap());
+    }
+
+    #[test]
+    fn envelope_versions_accept_legacy_note_ids_and_restrict_pq_markers_to_pq_journals() {
+        let mut envelope = EncryptedNote {
+            version: PROTECTION_VERSION,
+            identity: new_note_identity(),
+            ciphertext: fixture_ciphertext(b"{}"),
+        };
+        for version in [
+            PROTECTION_VERSION,
+            crate::journal::LEGACY_RECORD_VERSION,
+            crate::journal::RECORD_VERSION,
+        ] {
+            envelope.version = version;
+            assert!(envelope.validate().is_ok());
+        }
+
+        envelope.identity = age::pq::Identity::generate().to_public().to_string();
+        assert!(envelope.identity.len() > 62);
+        assert!(envelope.validate().is_ok());
+        for version in [PROTECTION_VERSION, crate::journal::LEGACY_RECORD_VERSION] {
+            envelope.version = version;
+            assert!(matches!(
+                envelope.validate(),
+                Err(ProtectionError::InvalidEnvelope)
+            ));
+        }
+        envelope.version = crate::journal::RECORD_VERSION + 1;
+        assert!(matches!(
+            envelope.validate(),
+            Err(ProtectionError::UnsupportedVersion)
+        ));
+    }
+
+    #[test]
+    fn pq_journal_envelopes_reject_malformed_and_oversized_marker_identities() {
+        let identity = age::pq::Identity::generate().to_public().to_string();
+        let mut corrupted = identity.clone();
+        let replacement = if corrupted.ends_with('q') { "p" } else { "q" };
+        corrupted.replace_range(corrupted.len() - 1.., replacement);
+        for identity in [String::new(), corrupted, "x".repeat(2049)] {
+            let envelope = EncryptedNote {
+                version: crate::journal::RECORD_VERSION,
+                identity,
+                ciphertext: fixture_ciphertext(b"{}"),
+            };
+            assert!(matches!(
+                envelope.validate(),
+                Err(ProtectionError::InvalidEnvelope)
+            ));
+        }
     }
 
     #[test]

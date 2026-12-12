@@ -53,6 +53,15 @@ pub trait DataProvider {
     fn is_journal_protected(&self) -> bool {
         false
     }
+    fn journal_encryption_upgrade_available(&self) -> bool {
+        false
+    }
+    async fn upgrade_journal_encryption(
+        &mut self,
+        _password: protection::SecretString,
+    ) -> anyhow::Result<()> {
+        anyhow::bail!("This provider does not support upgrading journal encryption")
+    }
     fn journal_reload_required(&self) -> bool {
         false
     }

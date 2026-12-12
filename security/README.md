@@ -106,6 +106,34 @@ clock formats, date limits, leap years, skipped days, ambiguous times and
 half-hour daylight-saving transitions. Literal custom titles, including `%`
 characters, retain their existing behavior.
 
+## Post-quantum whole-journal encryption
+
+Newly protected journals now use `age::pq` hybrid ML-KEM-768 + X25519 recipients
+with a fresh journal identity. The existing scrypt password wrapping and record
+HMAC authentication remain in place. Individual-note password encryption is
+unchanged.
+
+Legacy X25519 headers and records remain readable. The Security settings offer
+an explicit upgrade that verifies the current password, creates a fresh PQ key,
+and re-encrypts the entire journal through the staged, verified conversion path.
+New header and record versions prevent older releases from treating PQ journals
+as the legacy format. Password changes preserve the journal's current encryption
+format and do not substitute for migration. Old ciphertext copies remain legacy.
+See [the migration procedure](../JOURNAL-LOCKING.md#upgrading-older-encrypted-journals).
+
+Conversion and recovery require a successful flush of the replacement store and
+its directory before publishing the replacement key header. Version-3 cleanup
+intents retain the expected live header and the filesystem identities of deletion
+targets outside those targets. Recovery can resume partial deletion without
+depending on an intact old-store checksum or an internal ownership marker that
+cleanup has already removed. Older version-1/version-2 intents remain readable;
+ownership and full-content checks must pass before authorizing their cleanup.
+Regression tests cover interrupted cleanup and real directory-sync syscall
+failures; run `python3 scripts/test-journal-durability.py` on macOS or Linux.
+
+The reverse-compatibility evidence above applies to the retained legacy formats;
+new PQ journal ciphertext requires this release or newer.
+
 ## Remaining reviewed exceptions
 
 `advisory-exceptions.json` records exact advisory IDs, package versions, warning

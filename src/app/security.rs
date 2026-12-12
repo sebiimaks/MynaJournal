@@ -155,6 +155,16 @@ impl<D: DataProvider> App<D> {
             .await
     }
 
+    pub async fn upgrade_journal_encryption(&mut self, password: SecretString) -> Result<()> {
+        ensure!(
+            !self.has_sealed_drafts(),
+            "Unlock and save or discard all encrypted entry drafts before upgrading journal encryption"
+        );
+        let result = self.data_provide.upgrade_journal_encryption(password).await;
+        self.check_journal_conversion_result(result)?;
+        self.reload_after_journal_conversion().await
+    }
+
     pub async fn disable_journal_protection(&mut self, password: SecretString) -> Result<()> {
         let result = self.data_provide.disable_journal_protection(password).await;
         if !self.journal_is_protected() {

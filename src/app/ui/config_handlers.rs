@@ -25,6 +25,9 @@ impl UIComponents<'_> {
         )?;
         popup.set_launch_details(context.launch_details.clone());
         popup.set_journal_protected(app.journal_is_protected());
+        popup.set_journal_encryption_upgrade_available(
+            app.data_provide.journal_encryption_upgrade_available(),
+        );
         self.cancel_divider_drag();
         self.popup_stack.push(Popup::Config(Box::new(popup)));
         Ok(())
@@ -41,6 +44,7 @@ impl UIComponents<'_> {
         let security_action = match action {
             ConfigAction::EnableJournalProtection => Some(JournalPasswordAction::Enable),
             ConfigAction::ChangeJournalPassword => Some(JournalPasswordAction::Change),
+            ConfigAction::UpgradeJournalEncryption => Some(JournalPasswordAction::Upgrade),
             ConfigAction::DisableJournalProtection => Some(JournalPasswordAction::Disable),
             _ => None,
         };
@@ -56,6 +60,11 @@ impl UIComponents<'_> {
             ensure!(
                 action != JournalPasswordAction::Enable || !app.has_sealed_drafts(),
                 "Unlock and save or discard all encrypted entry drafts before protecting the journal"
+            );
+            ensure!(
+                action != JournalPasswordAction::Upgrade
+                    || app.data_provide.journal_encryption_upgrade_available(),
+                "This journal does not need an encryption upgrade"
             );
             self.popup_stack
                 .push(Popup::JournalSecurity(Box::new(JournalSecurityPopup::new(
@@ -111,6 +120,7 @@ impl UIComponents<'_> {
             ConfigAction::Keep
             | ConfigAction::Close
             | ConfigAction::EnableJournalProtection
+            | ConfigAction::UpgradeJournalEncryption
             | ConfigAction::ChangeJournalPassword
             | ConfigAction::DisableJournalProtection => {}
             ConfigAction::MoveJournal => unreachable!("move handled above"),

@@ -186,7 +186,7 @@ pub fn apply_entry_to_component(
         component.set(text_property("UID", uid));
         component.set(text_property("SUMMARY", &entry.title));
         component.set(Property::new("X-TUI-JOURNAL-DATE", entry.date.to_rfc3339()));
-        let stamp = if protection.version == crate::journal::RECORD_VERSION {
+        let stamp = if crate::journal::is_record_version(protection.version) {
             DateTime::UNIX_EPOCH
         } else {
             Utc::now()
@@ -451,6 +451,49 @@ mod tests {
             component_to_entry(&parsed.subcomponents[0], 3).unwrap(),
             entry
         );
+    }
+
+    #[test]
+    fn journal_envelopes_round_trip_without_revealing_creation_time() {
+        for (version, identity) in [
+            (
+                crate::journal::LEGACY_RECORD_VERSION,
+                crate::protection::new_note_identity(),
+            ),
+            (
+                crate::journal::RECORD_VERSION,
+                crate::protection::new_note_identity(),
+            ),
+            (
+                crate::journal::RECORD_VERSION,
+                age::pq::Identity::generate().to_public().to_string(),
+            ),
+        ] {
+            let entry = Entry::new(
+                0,
+                DateTime::UNIX_EPOCH,
+                "Locked entry".into(),
+                String::new(),
+                Vec::new(),
+                None,
+            )
+            .with_protection(crate::EncryptedNote {
+                version,
+                identity,
+                ciphertext:
+                    "-----BEGIN AGE ENCRYPTED FILE-----\ndGVzdA==\n-----END AGE ENCRYPTED FILE-----\n"
+                        .into(),
+            });
+            let component =
+                apply_entry_to_component(&EntryDraft::from_entry(entry.clone()), "uid", None);
+            let text = vobject::component::write_component(&build_vcalendar(component));
+            assert!(text.contains("DTSTAMP:19700101T000000Z"));
+            let parsed = parse_vcalendar(&text).unwrap();
+            assert_eq!(
+                component_to_entry(&parsed.subcomponents[0], 0).unwrap(),
+                entry
+            );
+        }
     }
 
     #[test]

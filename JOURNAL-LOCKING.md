@@ -2,7 +2,8 @@
 
 Open a journal, press `!`, and choose **Security → Journal protection**. Press
 `Enter`, confirm with `Y`, then enter and confirm a new password. Protection belongs to that journal's storage;
-new journals inherit preferences but start without a journal password.
+new journals inherit preferences but start without a journal password. Newly protected
+journals use age’s post-quantum hybrid encryption (ML-KEM-768 + X25519).
 
 The selector shows **Locked** at the right of a protected journal's row. Opening
 it asks for its password before displaying entries. Pressing `q` from the journal
@@ -26,6 +27,40 @@ Changing the password rewraps the existing journal key. It does not revoke old
 key-header copies: someone with an earlier header and its password can still use
 that journal key. Keep old headers and backups private, including after a password
 change.
+
+## Upgrading older encrypted journals
+
+Existing X25519 journals still open with their current password; opening one does
+not automatically rewrite it. **! → Security → Journal encryption** shows
+**Legacy X25519** or **Post-quantum hybrid**.
+
+To upgrade a legacy journal:
+
+1. Save your edits, close the journal, and make a [native backup](BACKUPS.md).
+   The backup must include both the native store and its `.myna-lock.json` header.
+2. Reopen the journal and choose **! → Security → Upgrade journal encryption**.
+3. Confirm the compatibility notice with `Y`, then enter the current password.
+   The password stays the same.
+
+The upgrade generates a fresh PQ hybrid journal key, re-encrypts all records into
+an encrypted staging store, and verifies them before publishing the new store and
+header. It uses the same recoverable conversion process as enabling protection;
+reopen the journal after an interruption to recover. If recovery reports damage,
+keep the store, header and all conversion files together for recovery.
+
+The replacement store must be flushed to disk before its key header is published
+or the original is removed. A failed flush stops the upgrade. Cleanup has its own
+durable record outside the directories being deleted, so reopening can resume
+after only some old files or staging files have been removed. Recovery checks the
+retained journal, key header and cleanup targets before continuing; replaced or
+unexpected files are preserved for manual recovery.
+
+The upgraded format requires this release or newer. There is no downgrade action;
+use your pre-upgrade backup in a separate profile if an older release is needed.
+Old backups and previously copied ciphertext remain protected by their original
+X25519 keys and are not made post-quantum secure by upgrading the live journal.
+Keep them private. Make a new native backup after a successful upgrade.
+Changing the password alone does not upgrade encryption.
 
 ## Existing locked entries
 
@@ -68,7 +103,8 @@ and Backspace keep their existing navigation and deletion behavior.
 
 All four backends remain supported: JSON, SQLite, plain-text/Markdown files and
 iCalendar VJOURNAL. Protected native records contain age-encrypted payloads under
-a randomly generated journal key. The password protects that key using age's
+a randomly generated PQ hybrid journal key (or an X25519 key for journals that
+have not yet been upgraded). The password protects that key using age's
 scrypt password encryption. Entries include their full title, date, body, tags,
 priority, mood, prompt and supported native metadata inside the encrypted payload.
 An HMAC-SHA-256 check bound to the private journal key authenticates each record,

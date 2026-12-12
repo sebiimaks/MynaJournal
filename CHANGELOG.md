@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+- Use age's ML-KEM-768 + X25519 post-quantum hybrid for newly protected journals
+- Add Security → Upgrade journal encryption for existing X25519 journals, with current-password verification, a fresh key, verified encrypted staging and interruption recovery; upgraded journals require this release or newer
+- Stop journal conversion on failed storage flushes and resume interrupted cleanup using durable ownership records; test directory-sync failures in macOS and Linux CI
 - Make the first main-screen Enter dismiss the opening artwork and show details without entering edit mode or changing selection; subsequent Enter presses keep their usual behavior
 
 ## 0.26.0 - 2026-12-11

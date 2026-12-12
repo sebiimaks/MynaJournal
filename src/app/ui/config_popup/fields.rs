@@ -53,6 +53,8 @@ pub(super) enum Kind {
     Divider,
     JournalProtection,
     JournalPassword,
+    JournalEncryption,
+    JournalUpgrade,
     MoveJournal,
 }
 
@@ -99,6 +101,8 @@ pub(super) fn fields(default_styles: &Value) -> Vec<Field> {
     let mut fields = vec![
         Field::new(Security, &[], "Journal protection", JournalProtection, "Enter enables protection, or removes it after confirmation. Existing protected entries are unlocked during setup; the journal password replaces their passwords. Locks on close. Applies immediately."),
         Field::new(Security, &[], "Change journal password", JournalPassword, "Enter verifies the current password and sets a new password for this journal."),
+        Field::new(Security, &[], "Journal encryption", JournalEncryption, "Encryption used by the open journal. Legacy journals can be upgraded with the action below. Changing the password does not upgrade encryption."),
+        Field::new(Security, &[], "Upgrade journal encryption", JournalUpgrade, "Re-encrypt this legacy journal with post-quantum hybrid protection and a fresh key. Keep a native backup first; older releases cannot open the upgraded journal. Your current password stays the same."),
         Field::new(Security, &["security", "auto_lock_seconds"], "Lock after idle seconds", Number { min: 0, max: 86400 }, "Lock protected notes after inactivity. Default 300 seconds; zero disables the timer. Unsaved text is sealed in memory until you unlock again."),
         Field::new(Security, &["security", "lock_on_leave"], "Lock when leaving note", Bool, "Forget a protected note's password when selecting another note. Titles and dates remain visible."),
         Field::new(General, &["colored_tags"], "Colored tags", Bool, "Use a distinct color for each tag."),
