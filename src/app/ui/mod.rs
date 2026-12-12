@@ -378,10 +378,16 @@ impl UIComponents<'_> {
             return self.handle_popup_input(input, app).await;
         }
 
-        if self.global_keymaps.iter().any(|keymap| {
-            keymap.key == *input && keymap.command == UICommand::StartEditEntryContent
-        }) {
+        if self.startup_artwork_visible
+            && self.global_keymaps.iter().any(|keymap| {
+                keymap.key == *input && keymap.command == UICommand::StartEditEntryContent
+            })
+        {
             self.dismiss_startup_artwork();
+            if self.details_hidden {
+                self.toggle_details_hidden(app);
+            }
+            return Ok(HandleInputReturnType::Handled);
         }
 
         if let Some(command) = self.global_keymaps.iter().find_map(|keymap| {

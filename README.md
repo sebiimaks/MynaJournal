@@ -204,8 +204,8 @@ mjournal
 2. Press `n` in the Entries pane to create an entry. Type a title, use `Tab` to
    move through its optional mood, date/time, priority and comma-separated tags, then press
    `Enter` to confirm.
-3. Press `Enter` on the entry to edit its content. Type your note and press
-   `Ctrl-S` to save it.
+3. Press `Enter` to dismiss the opening artwork and preview the entry, then
+   `Enter` again to edit its content. Type your note and press `Ctrl-S` to save it.
 4. Press `Esc` to return to normal mode. Use `Tab` to move between panes.
 5. Press `?` for the full help menu, `!` for configuration, or `q` to return to
    Select Journal. Press `q` at the selector to quit the app.
@@ -213,14 +213,16 @@ mjournal
 
 Each time you open a journal, the right-hand entry pane shows the ASCII artwork
 while you browse the entry list. Press `Enter` (or `Ctrl-M`) on the main screen
-to reveal the selected entry and begin editing or unlocking it as usual. From
-then on, moving through the list previews entries normally. Confirming a dialog
-does not dismiss the artwork. The artwork also appears when the note pane is
-empty and has enough room to display it.
+to reveal the selected entry and show details while keeping the current mode
+and list focus. Moving through the list then previews entries normally; a later
+`Enter` starts editing or unlocking as usual. Confirming a dialog does not
+dismiss the artwork. The artwork also appears when the note pane is empty and
+has enough room to display it.
 
 Password-protected journals also start with **Hide details** enabled after
-unlocking. Press `Ctrl-O` to reveal the scrambled text; opening an entry with
-`Enter` keeps details hidden until you choose to reveal them.
+unlocking. The first main-screen `Enter` reveals the scrambled text as it
+dismisses the artwork. `Ctrl-O` remains available to hide or show details;
+subsequent `Enter` presses preserve that choice.
 
 These shortcuts apply in normal mode, with the Entries pane focused where an
 entry-list action is involved. In insertion mode, letters are ordinary text.

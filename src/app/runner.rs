@@ -461,6 +461,8 @@ mod tests {
             .collect();
         assert!(text.contains("Content 1"));
         assert!(!text.contains(".,;rrc%JkkZZZZZZkk%scr!;,."));
+        assert_eq!(ui.active_control, crate::app::ui::ControlType::EntriesList);
+        assert!(!ui.has_unsaved());
     }
 
     #[tokio::test]

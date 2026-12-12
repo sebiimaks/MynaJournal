@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+- Make the first main-screen Enter dismiss the opening artwork and show details without entering edit mode or changing selection; subsequent Enter presses keep their usual behavior
+
 ## 0.26.0 - 2026-12-11
 
 - Open password-protected journals with Hide details enabled after unlocking, preserving the opening artwork and Ctrl-O reveal control
