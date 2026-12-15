@@ -3,14 +3,28 @@ name: Dependency security
 on:
   push:
     branches: [main]
+    paths: &audit-inputs
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - .cargo/**
+      - vendor/**
+      - security/advisory-exceptions.json
+      - scripts/*audit-dependencies.py
+      - scripts/*check-yanked.py
+      - .github/workflows/security.yml
   pull_request:
     branches: [main]
+    paths: *audit-inputs
   schedule:
     - cron: "17 19 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   rustsec:
@@ -23,12 +37,16 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Install stable Rust
+      - name: Verify and install the RustSec release binary
+        working-directory: ${{ runner.temp }}
         run: |
-          rustup update stable --no-self-update
-          rustup default stable
-      - name: Install audit tool
-        run: cargo install cargo-audit --version 0.22.2 --locked
+          version=v0.22.2
+          archive="cargo-audit-x86_64-unknown-linux-gnu-$version"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit/$version/$archive.tgz" -o audit.tgz
+          echo "ab28a1bdb54db4d5d8ad5981cf1f959410370b3d28250dbd35f6a44248620e39  audit.tgz" | sha256sum --check
+          tar -xzf audit.tgz "$archive/cargo-audit"
+          echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
       - name: Fetch locked dependency metadata and current advisories
         run: |
           cargo fetch --locked

@@ -1,0 +1,38 @@
+name: Workflow and citation checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &metadata-inputs
+      - .github/workflows/**
+      - CITATION.cff
+  push:
+    branches: [main]
+    paths: *metadata-inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metadata-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Lint workflows
+        uses: docker://rhysd/actionlint:latest
+        with:
+          args: -color
+
+      - name: Validate citation
+        uses: docker://citationcff/cffconvert:latest
+        with:
+          args: --validate

@@ -53,14 +53,10 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           python3 scripts/generate-notices.py --check
 
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2.9.2
-        with:
-          key: release-macos-arm64-vendored
-
       - name: Test and build
         run: |
           cargo test --locked --features git2/vendored-libgit2
+          python3 scripts/test-journal-durability.py --features git2/vendored-libgit2
           cargo build --release --locked --features git2/vendored-libgit2 --target aarch64-apple-darwin
 
       - name: Package and verify standalone archive
@@ -96,7 +92,7 @@ jobs:
           name: myna-journal-macos-arm64
           path: release/*.tar.gz
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
   publish:
     name: Publish complete release
