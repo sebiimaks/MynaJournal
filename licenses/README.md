@@ -6,7 +6,7 @@ source of the MPL-2.0 dependency `option-ext` 0.2.0. Ship that file together wit
 the application's `LICENSE` and `ATTRIBUTION.md`, including with workflow binary
 artifacts. Dependencies retain their own licences.
 
-The snapshot, updated on 10 December 2026, covers all registry and vendored
+The snapshot, updated on 15 December 2026, covers all registry and vendored
 dependencies in the current `Cargo.lock`,
 including build dependencies and other target platforms. It is intentionally a
 superset of any individual Mac or Linux binary. Root licence files are not
@@ -66,6 +66,9 @@ The 10 December security update reviews the published archives for `p521` 0.14.1
 and `serde_json` 1.0.157, retaining their unchanged licence texts and P-521's Fiat
 attribution. It also records serde_json's existing lexical-module copyright
 header; no additional licence selection or runtime update is required.
+The 15 December refresh covers five replacements for yanked crate versions.
+Their licence texts and selections are unchanged. The vendored tree checksum
+also reflects the updated SQLx patch rationale.
 Declared licence metadata
 is preserved verbatim. Selected licences additionally account for bundled code
 and data; see `REVIEW.md` for the `finl_unicode` metadata mismatch and provenance

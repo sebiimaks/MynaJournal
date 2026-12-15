@@ -1,5 +1,126 @@
 use super::*;
 
+#[cfg(any(feature = "json", feature = "sqlite"))]
+#[tokio::test]
+async fn redo_never_edits_or_deletes_a_replacement_entry() {
+    use backend::journal::{JournalBackend, JournalProvider};
+
+    for action in ["content", "attributes", "deletion", "creation"] {
+        let dir = tempfile::tempdir().unwrap();
+        for backend in [
+            #[cfg(feature = "json")]
+            JournalBackend::Json(dir.path().join("entries.json")),
+            #[cfg(feature = "sqlite")]
+            JournalBackend::Sqlite(dir.path().join("entries.db")),
+        ] {
+            let provider = JournalProvider::open(backend.clone()).await.unwrap();
+            let mut app = App::new(provider, Settings::default());
+            app.load_entries().await.unwrap();
+            let old = app
+                .add_entry("Alpha".into(), Utc::now(), vec![], None, None, false)
+                .await
+                .unwrap();
+            app.current_entry_id = Some(old);
+            match action {
+                "content" => app
+                    .update_current_entry_content("Alpha body".into())
+                    .await
+                    .unwrap(),
+                "attributes" => app
+                    .update_current_entry_attributes(
+                        "Edited Alpha".into(),
+                        Utc::now(),
+                        vec!["old".into()],
+                        Some(3),
+                        None,
+                    )
+                    .await
+                    .unwrap(),
+                "deletion" => app.delete_entry(old).await.unwrap(),
+                "creation" => {}
+                _ => unreachable!(),
+            }
+            app.undo().await.unwrap();
+            if action != "creation" {
+                app.delete_entry(old).await.unwrap();
+            }
+            let new = app
+                .add_entry("Beta".into(), Utc::now(), vec![], None, None, false)
+                .await
+                .unwrap();
+            app.current_entry_id = Some(new);
+            app.update_current_entry_content("Beta body".into())
+                .await
+                .unwrap();
+            let beta = app.get_entry(new).unwrap().clone();
+            let restored = app.redo().await.unwrap();
+            assert_eq!(app.get_entry(new), Some(&beta), "{backend:?} {action}");
+            assert_ne!(old, new, "{backend:?} {action}");
+            if action == "creation" {
+                assert_eq!(restored, Some(old));
+                assert_eq!(app.get_entry(old).unwrap().title, "Alpha");
+            } else {
+                assert_eq!(restored, None);
+                assert!(app.get_entry(old).is_none());
+            }
+            drop(app);
+            let mut reopened = JournalProvider::open(backend).await.unwrap();
+            let stored = reopened.load_all_entries().await.unwrap();
+            assert!(stored.contains(&beta));
+            assert_eq!(stored.len(), if action == "creation" { 2 } else { 1 });
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_fresh_edit_supersedes_redo_of_an_undone_deletion() {
+    for edit_body in [true, false] {
+        let mut app = create_default_app();
+        app.load_entries().await.unwrap();
+        app.delete_entry(1).await.unwrap();
+        app.current_entry_id = app.undo().await.unwrap();
+        if edit_body {
+            app.update_current_entry_content("Keep this edit".into())
+                .await
+                .unwrap();
+        } else {
+            app.update_current_entry_attributes("New title".into(), Utc::now(), vec![], None, None)
+                .await
+                .unwrap();
+        }
+        let edited = app.get_entry(1).unwrap().clone();
+        app.redo().await.unwrap();
+        assert_eq!(app.get_entry(1), Some(&edited));
+        assert_eq!(app.undo().await.unwrap(), Some(1));
+        assert_eq!(app.redo().await.unwrap(), Some(1));
+        assert_eq!(app.get_entry(1), Some(&edited));
+    }
+}
+
+#[tokio::test]
+async fn deleting_an_entry_only_discards_its_redo_after_success() {
+    let mut app = create_default_app();
+    app.load_entries().await.unwrap();
+    for id in [0, 1] {
+        app.current_entry_id = Some(id);
+        app.update_current_entry_content(format!("Edit {id}"))
+            .await
+            .unwrap();
+        app.undo().await.unwrap();
+    }
+    app.data_provide.set_return_err(true);
+    assert!(app.delete_entry(1).await.is_err());
+    app.data_provide.set_return_err(false);
+    assert_eq!(app.redo().await.unwrap(), Some(1));
+    app.undo().await.unwrap();
+    app.delete_entry(1).await.unwrap();
+    assert_eq!(app.redo().await.unwrap(), Some(0));
+    assert_eq!(app.get_entry(0).unwrap().content, "Edit 0");
+    assert_eq!(app.redo().await.unwrap(), None);
+    assert_eq!(app.undo().await.unwrap(), Some(0));
+    assert_eq!(app.undo().await.unwrap(), Some(1));
+}
+
 #[tokio::test]
 /// Test for adding Entry
 async fn add() {

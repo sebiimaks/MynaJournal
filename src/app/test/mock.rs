@@ -67,6 +67,7 @@ impl DataProvider for MockDataProvider {
             .entries
             .iter()
             .map(|entry| entry.id + 1)
+            .chain(self.restore_metadata.iter().map(|id| id + 1))
             .max()
             .unwrap_or(0);
 

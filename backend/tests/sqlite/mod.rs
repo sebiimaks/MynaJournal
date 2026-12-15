@@ -592,6 +592,27 @@ async fn private_fields_cannot_be_written_beside_ciphertext() {
 }
 
 #[tokio::test]
+async fn external_deletion_cannot_recycle_an_id_still_loaded_by_the_app() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("entries.sqlite");
+    let mut app = SqliteDataProvide::from_file(path.clone()).await.unwrap();
+    let draft = || EntryDraft::new(Utc::now(), "Title".into(), vec![], None);
+    let original = app.add_entry(draft()).await.unwrap();
+    let mut other = SqliteDataProvide::from_file(path).await.unwrap();
+    other.remove_entry(original.id).await.unwrap();
+
+    assert!(app.add_entry(draft()).await.is_err());
+    assert!(
+        app.import_entries(EntriesDTO::new(vec![draft()]))
+            .await
+            .is_err()
+    );
+    assert!(other.load_all_entries().await.unwrap().is_empty());
+    assert!(app.load_all_entries().await.unwrap().is_empty());
+    app.add_entry(draft()).await.unwrap();
+}
+
+#[tokio::test]
 async fn concurrent_changes_cannot_be_overwritten_by_stale_update_or_delete() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("entries.sqlite");

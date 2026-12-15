@@ -2,8 +2,10 @@
 
 The `Dependency security` workflow checks the locked dependency graph against the
 current RustSec database on pull requests, main pushes, manual runs and weekly.
-It runs only in development/CI; the journal app does not contact an advisory
-service or add network activity.
+Weekly and manual runs also check every locked crates.io version against the
+[live sparse index](https://doc.rust-lang.org/cargo/reference/registry-index.html#index-files),
+including dependencies for optional features and other platforms. These checks
+run only in development and CI. The journal app adds no network activity.
 
 The 9 November 2026 SQLite update addresses
 [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html)
@@ -25,17 +27,26 @@ dependencies, without adding exceptions for them:
   [RUSTSEC-2026-0486](https://rustsec.org/advisories/RUSTSEC-2026-0486.html).
   The separately locked 0.38 series is unaffected.
 
-With `cargo-audit` 0.22.2 installed, run:
+To run both checks locally, use Python 3.11 or newer and `cargo-audit` 0.22.2.
 
 ```sh
 cargo fetch --locked
 python3 scripts/test-audit-dependencies.py
 python3 scripts/audit-dependencies.py
+python3 scripts/test-check-yanked.py
+python3 scripts/check-yanked.py
 ```
 
 An existing database checkout can be supplied with
 `--database /path/to/advisory-db --no-fetch`. Refresh that checkout before treating
 the result as a current security review.
+
+The separate yanked-version check always requests fresh registry data.
+It fails if a locked version has been withdrawn, if the index cannot be read,
+or if a version, checksum or withdrawal status cannot be verified. RustSec
+exceptions do not apply. The 15 December 2026 refresh replaced five withdrawn
+versions with `clipboard-win` 5.4.3, `pin-project-lite` 0.2.19 and `serde`,
+`serde_core` and `serde_derive` 1.0.230.
 
 The 10 December 2026 update patches two locked dependencies without adding or
 extending security exceptions:
@@ -144,14 +155,18 @@ An exception with `allowed_dependents` requires the exact reviewed set of direct
 dependent packages and versions. Missing graph evidence, additional callers and
 changed caller versions fail the check.
 
-Two findings remain after the migration:
+The 15 December 2026 review renewed two exact exceptions. Both **expire on
+31 March 2027**. CI fails on that date if they remain in place.
 
 - `rsa` 0.9.10
   ([`RUSTSEC-2023-0071`](https://rustsec.org/advisories/RUSTSEC-2023-0071.html))
-  belongs to optional dependency features absent from the application's
-  normal/build graph. CI fails if it becomes enabled. The migration rechecked
-  this; SSH recipients and MySQL remain disabled. Adopting the patched RSA 0.10
-  series requires downstream updates.
+  has one dependent in Cargo.lock. Optional
+  [`sqlx-mysql` 0.8.6](https://docs.rs/crate/sqlx-mysql/0.8.6) requires RSA 0.9,
+  which excludes the patched 0.10 series. A trial resolution disabled default
+  SQLx features and kept only `runtime-tokio`, `sqlite`, `macros` and `migrate`.
+  Cargo still locked both `sqlx-mysql` and `rsa`, so the SQLx features are
+  unchanged. SSH recipients and MySQL remain disabled. CI fails if `rsa`
+  appears in the normal/build graph.
 - `basic-toml` 0.1.10
   ([`RUSTSEC-2026-0374`](https://rustsec.org/advisories/RUSTSEC-2026-0374.html))
   remains an unmaintained build-time i18n dependency in `age` 0.13. Its sole
@@ -160,9 +175,6 @@ Two findings remain after the migration:
   CI checks that exact set. This is a maintenance warning with no patched
   version. Replacement in the i18n dependency chain remains a follow-up.
 
-Both decisions still expire on **31 December 2026**; the check fails starting
-on that date. No expiry was extended. Review upstream fixes and actual call
-paths before changing a version or extending an exception. Dependency checks
-supplement code review and regression tests; a passing check means there are no
-unreviewed findings in that database, not that the app is guaranteed free of
-vulnerabilities.
+Review upstream fixes and actual call paths before changing a version or
+extending an exception. Dependency checks supplement code review and regression
+tests. A passing check covers findings in the database used for that run.

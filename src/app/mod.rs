@@ -295,7 +295,9 @@ where
             },
             HistoryStack::Undo,
         )
-        .await
+        .await?;
+        self.history.forget_redo_for(current_entry_id);
+        Ok(())
     }
 
     /// Updates the attributes of the given [`Entry`], registering its state before the change on
@@ -370,7 +372,9 @@ where
             .current_entry_id
             .context("No journal is selected for saving content")?;
         self.update_entry_content(current_entry_id, entry_content, HistoryStack::Undo)
-            .await
+            .await?;
+        self.history.forget_redo_for(current_entry_id);
+        Ok(())
     }
 
     /// Update the content of the given [`Entry`], registering its previous content to the given
@@ -418,7 +422,10 @@ where
     }
 
     pub async fn delete_entry(&mut self, entry_id: u32) -> anyhow::Result<()> {
-        self.delete_entry_intern(entry_id, HistoryStack::Undo).await
+        self.delete_entry_intern(entry_id, HistoryStack::Undo)
+            .await?;
+        self.history.forget_redo_for(entry_id);
+        Ok(())
     }
 
     /// Removes the given entry, registering it to the given [`HistoryStack`]
@@ -697,7 +704,7 @@ where
     }
 
     pub fn load_state(&mut self, ui_components: &mut UIComponents) {
-        let state = match AppState::load(&self.settings) {
+        let state = match AppState::load(&self.settings, self.config_context.as_ref()) {
             Ok(state) => state,
             Err(err) => {
                 ui_components.show_err_msg(format!(
@@ -711,9 +718,8 @@ where
     }
 
     pub fn persist_state(&self) -> anyhow::Result<()> {
-        self.state.save(&self.settings)?;
-
-        Ok(())
+        self.state
+            .save(&self.settings, self.config_context.as_ref())
     }
 
     /// Apply undo on entries returning the id of the effected entry.

@@ -1,3 +1,8 @@
 /target
 __pycache__/
 .DS_Store
+
+# Default journal exports can contain private entries.
+/mjournal_export.json
+/mjournal_export_day_one.json
+/mjournal_export_day_one.zip

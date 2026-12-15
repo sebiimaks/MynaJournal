@@ -6,23 +6,23 @@
       "package": "rsa",
       "version": "0.9.10",
       "category": "vulnerability",
-      "expires": "2026-12-31",
+      "expires": "2027-03-31",
       "must_be_unused": true,
-      "reason": "Re-reviewed on 2026-12-03 against https://rustsec.org/advisories/RUSTSEC-2023-0071.html: the patched rsa 0.10 series requires downstream dependency upgrades. The locked rsa 0.9.10 package remains in Cargo.lock for optional dependency features, but is absent from the normal/build dependency graph with all application features and all targets. CI verifies that it stays unused. SSH recipients and MySQL are not enabled. The existing expiry is unchanged."
+      "reason": "Re-reviewed on 2026-12-15 against https://rustsec.org/advisories/RUSTSEC-2023-0071.html. Only optional sqlx-mysql 0.8.6 requires rsa 0.9 in Cargo.lock. The patched rsa 0.10 requires downstream changes. The all-feature, all-target normal/build graph excludes rsa 0.9.10. CI requires that it remain unused. MySQL and SSH recipients remain disabled."
     },
     {
       "id": "RUSTSEC-2026-0374",
       "package": "basic-toml",
       "version": "0.1.10",
       "category": "unmaintained",
-      "expires": "2026-12-31",
+      "expires": "2027-03-31",
       "allowed_dependents": [
         {
           "package": "i18n-config",
           "version": "0.4.8"
         }
       ],
-      "reason": "Re-reviewed on 2026-12-03 against https://rustsec.org/advisories/RUSTSEC-2026-0374.html: this remains an unmaintained build-time i18n configuration dependency with no patched version. The all-feature, all-target normal/build graph uses basic-toml 0.1.10 only through i18n-config 0.4.8; CI verifies that exact direct-dependent set. The current i18n-config release still uses basic-toml, including in the age 0.13 dependency chain, so upgrading age alone does not remove this warning. This decision accepts only the maintenance warning, not a vulnerability, and keeps the existing expiry."
+      "reason": "Re-reviewed on 2026-12-15 against https://rustsec.org/advisories/RUSTSEC-2026-0374.html. No patched version exists. The current i18n-config 0.4.8 still uses basic-toml 0.1.10 at build time in the age 0.13 chain. CI verifies that i18n-config 0.4.8 remains its sole direct dependent across all features and targets. This decision covers only the unmaintained warning."
     }
   ]
 }

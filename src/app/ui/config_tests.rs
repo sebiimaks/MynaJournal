@@ -104,6 +104,26 @@ fn set_setting(ui: &mut UIComponents<'_>, path: &[&str], value: toml::Value) {
         .unwrap();
 }
 
+#[cfg(all(feature = "json", unix))]
+#[test]
+fn redirected_state_cannot_occupy_a_saved_journal_path_during_an_override() {
+    let (dir, mut app, _) = setup("");
+    let saved = dir.path().join("saved.json");
+    let context = app.config_context.as_mut().unwrap();
+    context.storage_overridden = true;
+    fs::write(
+        &context.settings_path,
+        format!("[json_backend]\nfile_path = '{}'\n", saved.display()),
+    )
+    .unwrap();
+    app.settings.json_backend.file_path = Some(dir.path().join("other.json"));
+    let state_dir = dir.path().join("state");
+    fs::create_dir_all(&state_dir).unwrap();
+    std::os::unix::fs::symlink(&saved, state_dir.join("state.json")).unwrap();
+    assert!(app.persist_state().is_err());
+    assert!(!saved.exists());
+}
+
 #[tokio::test]
 async fn security_preferences_save_and_apply_without_touching_journals_or_auto_title() {
     let (dir, mut app, mut ui) = setup("# Keep\nauto_title = 'Daily'\n");
@@ -958,6 +978,50 @@ async fn failed_divider_persistence_keeps_the_active_divider_position() {
         fs::read_to_string(dir.path().join("config.toml")).unwrap(),
         ""
     );
+}
+
+#[cfg(feature = "json")]
+#[tokio::test]
+async fn layout_and_exit_cannot_replace_a_journal_after_state_load_fails() {
+    let (dir, mut app, mut ui) = setup("");
+    let journal = dir.path().join("state/state.json");
+    fs::create_dir(journal.parent().unwrap()).unwrap();
+    fs::write(&journal, "[]").unwrap();
+    app.settings.json_backend.file_path = Some(journal.clone());
+    app.load_state(&mut ui);
+    press(&mut ui, &mut app, KeyCode::Enter).await;
+    press(&mut ui, &mut app, KeyCode::Char('!')).await;
+
+    assert!(
+        ui.save_config(ConfigAction::SaveLayout(45), &mut app)
+            .is_err()
+    );
+    assert_eq!(app.state.entries_list_percentage(), 30);
+    assert!(app.persist_state().is_err());
+    assert_eq!(fs::read(journal).unwrap(), b"[]");
+}
+
+#[cfg(unix)]
+#[test]
+fn state_can_share_the_configuration_directory_but_not_its_symlink_target() {
+    use std::os::unix::fs::symlink;
+
+    let (dir, mut app, _) = setup("# saved settings");
+    let config = dir.path().join("config.toml");
+    let target = dir.path().join("actual.toml");
+    fs::rename(&config, &target).unwrap();
+    symlink("actual.toml", &config).unwrap();
+    app.settings.app_state_dir = Some(dir.path().to_owned());
+    app.persist_state().unwrap();
+
+    let state = dir.path().join("state.json");
+    fs::rename(&state, dir.path().join("previous.json")).unwrap();
+    symlink("config.toml", &state).unwrap();
+    let error = app.persist_state().unwrap_err();
+    assert!(error.to_string().contains("app state destination"));
+    assert_eq!(fs::read_to_string(target).unwrap(), "# saved settings");
+    assert!(config.is_symlink());
+    assert!(state.is_symlink());
 }
 
 #[tokio::test]

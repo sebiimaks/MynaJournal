@@ -19,6 +19,36 @@ struct VersionedStore {
     entries: Vec<Entry>,
 }
 
+enum Access {
+    Read,
+    Write,
+}
+
+pub(crate) fn validate_entry_fields(value: &serde_json::Value) -> anyhow::Result<()> {
+    let entries = value
+        .as_array()
+        .or_else(|| value.get("entries").and_then(serde_json::Value::as_array))
+        .context("Invalid JSON journal")?;
+    for entry in entries {
+        let object = entry.as_object().context("Invalid JSON journal entry")?;
+        ensure!(
+            object.keys().all(|key| matches!(
+                key.as_str(),
+                "id" | "date"
+                    | "title"
+                    | "content"
+                    | "tags"
+                    | "priority"
+                    | "protection"
+                    | "mood"
+                    | "journal_prompt"
+            )),
+            "Cannot save a journal with unknown JSON entry fields without losing data"
+        );
+    }
+    Ok(())
+}
+
 pub struct JsonDataProvide {
     file_path: PathBuf,
     lock: Option<File>,
@@ -26,6 +56,7 @@ pub struct JsonDataProvide {
     directory: Option<File>,
     snapshot: Option<Option<Vec<u8>>>,
     versioned: bool,
+    highest_restorable_id: Option<u32>,
 }
 
 impl JsonDataProvide {
@@ -37,6 +68,7 @@ impl JsonDataProvide {
             directory: None,
             snapshot: None,
             versioned: false,
+            highest_restorable_id: None,
         }
     }
 
@@ -136,13 +168,21 @@ impl JsonDataProvide {
             .with_context(|| format!("Failed to read entries file: {}", self.file_path.display()))
     }
 
-    fn decode(&mut self, bytes: Option<&[u8]>) -> anyhow::Result<Vec<Entry>> {
+    /// Inspect a copied store without creating a lock or updating the live snapshot.
+    pub(crate) fn read_backup(&mut self) -> anyhow::Result<Vec<Entry>> {
+        self.decode(self.read_bytes()?.as_deref(), Access::Read)
+    }
+
+    fn decode(&mut self, bytes: Option<&[u8]>, access: Access) -> anyhow::Result<Vec<Entry>> {
         let Some(bytes) = bytes.filter(|bytes| !bytes.is_empty()) else {
             return Ok(Vec::new());
         };
         let value: serde_json::Value = serde_json::from_slice(bytes).with_context(|| {
             format!("Failed to parse entries file: {}", self.file_path.display())
         })?;
+        if matches!(access, Access::Write) {
+            validate_entry_fields(&value)?;
+        }
         let entries: Vec<Entry> = if value.is_array() {
             ensure!(
                 !self.versioned,
@@ -182,7 +222,16 @@ impl JsonDataProvide {
         Ok(entries)
     }
 
-    fn read_for_write(&mut self) -> anyhow::Result<Vec<Entry>> {
+    fn next_id(&self, entries: &[Entry]) -> u64 {
+        entries
+            .iter()
+            .map(|entry| entry.id)
+            .chain(self.highest_restorable_id)
+            .max()
+            .map_or(0, |id| u64::from(id) + 1)
+    }
+
+    fn read_snapshot(&mut self, access: Access) -> anyhow::Result<Vec<Entry>> {
         self.open_store()?;
         let bytes = self.read_bytes()?;
         if let Some(snapshot) = &self.snapshot {
@@ -191,7 +240,7 @@ impl JsonDataProvide {
                 "Entries file changed outside the app; reload before writing"
             );
         }
-        let entries = self.decode(bytes.as_deref())?;
+        let entries = self.decode(bytes.as_deref(), access)?;
         self.remember_bytes(bytes);
         Ok(entries)
     }
@@ -257,21 +306,22 @@ impl Drop for JsonDataProvide {
 }
 
 impl DataProvider for JsonDataProvide {
+    fn retain_restore_metadata(&mut self, ids: &[u32]) {
+        self.highest_restorable_id = ids.iter().copied().max();
+    }
+
     async fn load_all_entries(&mut self) -> anyhow::Result<Vec<Entry>> {
         self.open_store()?;
         let bytes = self.read_bytes()?;
-        let entries = self.decode(bytes.as_deref())?;
+        let entries = self.decode(bytes.as_deref(), Access::Read)?;
         self.remember_bytes(bytes);
         Ok(entries)
     }
 
     async fn add_entry(&mut self, entry: EntryDraft) -> Result<Entry, ModifyEntryError> {
         validate_title(&entry.title)?;
-        let mut entries = self.read_for_write()?;
-        let id = match entries.iter().map(|entry| entry.id).max() {
-            Some(id) => id.checked_add(1).context("No entry ids remain")?,
-            None => 0,
-        };
+        let mut entries = self.read_snapshot(Access::Write)?;
+        let id = u32::try_from(self.next_id(&entries)).context("No entry ids remain")?;
         let new_entry = Entry::from_draft(id, entry);
         new_entry.validate_protection()?;
         entries.push(new_entry.clone());
@@ -282,7 +332,7 @@ impl DataProvider for JsonDataProvide {
     async fn restore_entry(&mut self, entry: Entry) -> Result<Entry, ModifyEntryError> {
         validate_title(&entry.title)?;
         entry.validate_protection()?;
-        let mut entries = self.read_for_write()?;
+        let mut entries = self.read_snapshot(Access::Write)?;
         if entries.iter().any(|existing| existing.id == entry.id) {
             return Err(ModifyEntryError::ValidationError(format!(
                 "Entry id {} already exists",
@@ -295,7 +345,7 @@ impl DataProvider for JsonDataProvide {
     }
 
     async fn remove_entry(&mut self, entry_id: u32) -> anyhow::Result<()> {
-        let mut entries = self.read_for_write()?;
+        let mut entries = self.read_snapshot(Access::Write)?;
         if let Some(pos) = entries.iter().position(|entry| entry.id == entry_id) {
             entries.remove(pos);
             self.write_entries_to_file(entries)?;
@@ -306,7 +356,7 @@ impl DataProvider for JsonDataProvide {
     async fn update_entry(&mut self, entry: Entry) -> Result<Entry, ModifyEntryError> {
         validate_title(&entry.title)?;
         entry.validate_protection()?;
-        let mut entries = self.read_for_write()?;
+        let mut entries = self.read_snapshot(Access::Write)?;
         let existing = entries
             .iter_mut()
             .find(|existing| existing.id == entry.id)
@@ -320,7 +370,7 @@ impl DataProvider for JsonDataProvide {
 
     async fn get_export_object(&mut self, entries_ids: &[u32]) -> anyhow::Result<EntriesDTO> {
         let entries = self
-            .read_for_write()?
+            .read_snapshot(Access::Read)?
             .into_iter()
             .filter(|entry| entries_ids.contains(&entry.id))
             .map(EntryDraft::from_entry)
@@ -333,12 +383,8 @@ impl DataProvider for JsonDataProvide {
         if entries_dto.entries.is_empty() {
             return Ok(());
         }
-        let mut entries = self.read_for_write()?;
-        let next_id = entries
-            .iter()
-            .map(|entry| u64::from(entry.id) + 1)
-            .max()
-            .unwrap_or(0);
+        let mut entries = self.read_snapshot(Access::Write)?;
+        let next_id = self.next_id(&entries);
         for (next_id, draft) in (next_id..).zip(entries_dto.entries) {
             let id = u32::try_from(next_id).context("No entry ids remain")?;
             entries.push(Entry::from_draft(id, draft));
@@ -347,7 +393,7 @@ impl DataProvider for JsonDataProvide {
     }
 
     async fn assign_priority_to_entries(&mut self, priority: u32) -> anyhow::Result<()> {
-        let mut entries = self.read_for_write()?;
+        let mut entries = self.read_snapshot(Access::Write)?;
         let mut modified = false;
         for entry in entries
             .iter_mut()

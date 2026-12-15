@@ -469,10 +469,11 @@ impl DataProvider for VjournalDataProvide {
             vcal.subcomponents
                 .retain(|c| !is_journal(c) || get_uid(c).as_deref() != Some(&uid));
             vcal.subcomponents.extend(original.subcomponents);
+        } else if vcal.subcomponents[index].name == "VJOURNAL" {
+            vcal.subcomponents[index] =
+                restore_entry_to_component(&draft, &uid, vcal.subcomponents[index].clone())?;
         } else {
-            let previous = (vcal.subcomponents[index].name == "VJOURNAL")
-                .then(|| vcal.subcomponents[index].clone());
-            vcal.subcomponents[index] = apply_entry_to_component(&draft, &uid, previous);
+            vcal.subcomponents[index] = apply_entry_to_component(&draft, &uid, None);
         }
 
         self.save_calendar(&file_path, &vcal, true)?;

@@ -44,6 +44,7 @@ pub async fn run<B: Backend>(
 where
     B::Error: Send + Sync + 'static,
 {
+    super::state::AppState::checked_path(&settings, Some(&config_context))?;
     let backend = crate::journal_storage::backend(&settings)?;
     let mut data_provider = JournalProvider::open(backend).await?;
     if data_provider.is_journal_protected() {
@@ -729,6 +730,41 @@ mod tests {
             text.contains(expected),
             "Missing first frame text: {expected}"
         );
+    }
+
+    #[cfg(feature = "json")]
+    #[tokio::test]
+    async fn startup_rejects_state_collisions_before_creating_a_journal() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut settings = Settings {
+            backend_type: Some(crate::settings::BackendType::Json),
+            app_state_dir: Some(dir.path().into()),
+            ..Default::default()
+        };
+        settings.json_backend.file_path = Some(dir.path().join("state.json"));
+        let context = ConfigContext {
+            journal_name: None,
+            return_to_journals: false,
+            storage_overridden: false,
+            settings_path: dir.path().join("config.toml"),
+            themes_path: dir.path().join("themes"),
+            active_theme_id: None,
+            theme_warning: None,
+            launch_details: vec![],
+        };
+        let mut terminal = Terminal::new(StartupBackend::dirty(100, 30)).unwrap();
+        let error = run(
+            &mut terminal,
+            settings,
+            Styles::default(),
+            Some(PendingCliCommand::AssignPriority(5)),
+            context,
+        )
+        .await
+        .unwrap_err();
+
+        assert!(error.to_string().contains("app state destination"));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
     }
 
     #[cfg(feature = "json")]

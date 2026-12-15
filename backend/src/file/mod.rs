@@ -18,6 +18,25 @@ use uuid::Uuid;
 use self::document::JournalDocument;
 use super::{DataProvider, EntriesDTO, Entry, EntryDraft, ModifyEntryError};
 
+pub(crate) fn read_backup_entry(path: &Path) -> Result<Option<Entry>> {
+    if !is_journal_path(path) || !fs::symlink_metadata(path)?.is_file() {
+        return Ok(None);
+    }
+    parse_journal_file(path, &fs::read(path)?)?
+        .map(|document| document.entry(0))
+        .transpose()
+}
+
+fn parse_journal_file(path: &Path, bytes: &[u8]) -> Result<Option<JournalDocument>> {
+    let text = String::from_utf8_lossy(bytes);
+    let document = JournalDocument::parse(&text)
+        .with_context(|| format!("Invalid journal file {}", path.display()))?;
+    if document.is_some() && matches!(text, std::borrow::Cow::Owned(_)) {
+        bail!("Journal is not UTF-8: {}", path.display());
+    }
+    Ok(document)
+}
+
 pub(crate) fn validate_journal_conversion_file(path: &Path) -> Result<()> {
     ensure!(
         is_journal_path(path),
@@ -191,23 +210,7 @@ impl FileDataProvider {
                 continue;
             }
             let baseline = Snapshot::read(&path)?;
-            let text = match std::str::from_utf8(&baseline.bytes) {
-                Ok(text) => text,
-                Err(error) => {
-                    // Use the same recognition rules for BOMs and quoted YAML keys as the parser.
-                    if JournalDocument::parse(&String::from_utf8_lossy(&baseline.bytes))
-                        .with_context(|| format!("Invalid journal file {}", path.display()))?
-                        .is_some()
-                    {
-                        return Err(error)
-                            .with_context(|| format!("Journal is not UTF-8: {}", path.display()));
-                    }
-                    continue;
-                }
-            };
-            let Some(document) = JournalDocument::parse(text)
-                .with_context(|| format!("Invalid journal file {}", path.display()))?
-            else {
+            let Some(document) = parse_journal_file(&path, &baseline.bytes)? else {
                 continue;
             };
             if let Some(previous) = seen.insert(document.uid, path.clone()) {

@@ -314,3 +314,17 @@ P-521's declared minimum Rust version rises from 1.85 to 1.87; serde_json retain
 1.71. Both remain below MynaJournal's declared minimum of 1.92. The new serde_json
 manifest no longer declares authors, so its inventory record omits that metadata
 while preserving the upstream notices unchanged.
+
+## Withdrawn crate versions — 15 December 2026
+
+The review verified the published archives for `serde`, `serde_core` and
+`serde_derive` 1.0.230, `pin-project-lite` 0.2.19 and `clipboard-win` 5.4.3
+against the Cargo.lock SHA-256 checksums. Manifest and source changes introduce
+no additional third-party attributions. The Serde crates and pin-project-lite
+retain their MIT option and byte-identical MIT and Apache licence texts.
+
+The clipboard-win archive omits its BSL-1.0 text. The
+[licence at the published revision](https://raw.githubusercontent.com/DoumanAsh/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE)
+matches the existing notice byte for byte. The vendored SQLx tree checksum
+changed only because `MYNA-PATCH.md` updates the compiler compatibility
+explanation. The driver, licence files and runtime inventory are unchanged.
