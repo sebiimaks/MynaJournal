@@ -19,37 +19,16 @@ impl HistoryManager {
     }
 
     pub fn forget_entry(&mut self, id: u32) {
-        let keep = |change: &mut Change| {
-            let keep = match change {
-                Change::AddEntry { id: changed } | Change::EntryContent { id: changed, .. } => {
-                    *changed != id
-                }
-                Change::RemoveEntry(entry) => entry.id != id,
-                Change::EntryAttribute(attributes) => attributes.id != id,
-            };
-            if !keep {
-                match change {
-                    Change::AddEntry { .. } => {}
-                    Change::RemoveEntry(entry) => {
-                        entry.content.zeroize();
-                        entry.tags.zeroize();
-                        entry.priority.zeroize();
-                        entry.mood.zeroize();
-                        entry.journal_prompt.zeroize();
-                    }
-                    Change::EntryAttribute(attributes) => {
-                        attributes.tags.zeroize();
-                        attributes.priority.zeroize();
-                        attributes.mood.zeroize();
-                    }
-                    Change::EntryContent { content, .. } => content.zeroize(),
-                }
-            }
-            keep
-        };
-        self.undo_stack.retain_mut(keep);
-        self.redo_stack.retain_mut(keep);
+        self.undo_stack.retain_mut(|change| change.keep_unless(id));
+        self.forget_redo_for(id);
     }
+
+    /// A successful user edit or deletion supersedes the redo chain for this entry.
+    /// Replay uses the internal app methods so it can continue the chain.
+    pub fn forget_redo_for(&mut self, id: u32) {
+        self.redo_stack.retain_mut(|change| change.keep_unless(id));
+    }
+
     pub fn new(stacks_limit: usize) -> Self {
         Self {
             undo_stack: VecDeque::new(),
@@ -67,8 +46,10 @@ impl HistoryManager {
             HistoryStack::Redo => &mut self.redo_stack,
         };
         stack.push_front(change);
-        if stack.len() > self.stacks_limit {
-            _ = stack.pop_back();
+        if stack.len() > self.stacks_limit
+            && let Some(mut change) = stack.pop_back()
+        {
+            change.zeroize();
         }
     }
 
@@ -142,24 +123,44 @@ impl HistoryManager {
 impl Drop for HistoryManager {
     fn drop(&mut self) {
         for change in self.undo_stack.iter_mut().chain(&mut self.redo_stack) {
-            match change {
-                Change::AddEntry { .. } => {}
-                Change::RemoveEntry(entry) => {
-                    entry.title.zeroize();
-                    entry.content.zeroize();
-                    entry.tags.zeroize();
-                    entry.priority.zeroize();
-                    entry.mood.zeroize();
-                    entry.journal_prompt.zeroize();
-                }
-                Change::EntryAttribute(attributes) => {
-                    attributes.title.zeroize();
-                    attributes.tags.zeroize();
-                    attributes.priority.zeroize();
-                    attributes.mood.zeroize();
-                }
-                Change::EntryContent { content, .. } => content.zeroize(),
+            change.zeroize();
+        }
+    }
+}
+
+impl Change {
+    fn keep_unless(&mut self, id: u32) -> bool {
+        let changed = match self {
+            Self::AddEntry { id } | Self::EntryContent { id, .. } => *id,
+            Self::RemoveEntry(entry) => entry.id,
+            Self::EntryAttribute(attributes) => attributes.id,
+        };
+        if changed == id {
+            self.zeroize();
+        }
+        changed != id
+    }
+}
+
+impl Zeroize for Change {
+    fn zeroize(&mut self) {
+        match self {
+            Change::AddEntry { .. } => {}
+            Change::RemoveEntry(entry) => {
+                entry.title.zeroize();
+                entry.content.zeroize();
+                entry.tags.zeroize();
+                entry.priority.zeroize();
+                entry.mood.zeroize();
+                entry.journal_prompt.zeroize();
             }
+            Change::EntryAttribute(attributes) => {
+                attributes.title.zeroize();
+                attributes.tags.zeroize();
+                attributes.priority.zeroize();
+                attributes.mood.zeroize();
+            }
+            Change::EntryContent { content, .. } => content.zeroize(),
         }
     }
 }

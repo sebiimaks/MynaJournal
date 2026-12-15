@@ -18,7 +18,8 @@ Only the normalized `Cargo.toml` dependency declaration changes:
 `Cargo.toml.orig` is the unchanged upstream manifest for comparison. Driver Rust
 source is unchanged. Cargo's local cache marker is not included.
 
-This narrow patch retains MynaJournal's Rust 1.92 minimum. SQLx 0.9 requires Rust
-1.94, and its published SQLite driver does not yet accept `libsqlite3-sys` 0.39.
+This narrow patch retains MynaJournal's Rust 1.92 minimum. The
+[SQLx 0.9.1 driver](https://docs.rs/crate/sqlx-sqlite/0.9.1) accepts
+`libsqlite3-sys` 0.39, but [SQLx 0.9.1 requires Rust 1.94](https://github.com/transact-rs/sqlx/blob/v0.9.1/Cargo.toml#L42).
 Remove this patch when a supported upstream release can use a patched SQLite
 runtime while preserving the application's supported compiler range.

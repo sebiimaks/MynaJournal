@@ -8,6 +8,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, ensure};
+use backend::journal::JournalBackend;
 use clap::Subcommand;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -135,6 +136,22 @@ fn data_relative(backend: BackendType) -> &'static str {
     }
 }
 
+fn snapshot_backend(backend: BackendType, directory: &Path) -> Result<JournalBackend> {
+    let path = directory.join(data_relative(backend));
+    Ok(match backend {
+        #[cfg(feature = "json")]
+        BackendType::Json => JournalBackend::Json(path),
+        #[cfg(feature = "sqlite")]
+        BackendType::Sqlite => JournalBackend::Sqlite(path),
+        #[cfg(feature = "file")]
+        BackendType::File => JournalBackend::File(path, Default::default()),
+        #[cfg(feature = "vjournal")]
+        BackendType::Vjournal => JournalBackend::Vjournal(path),
+        #[allow(unreachable_patterns)]
+        _ => anyhow::bail!("This build does not include the backup's backend"),
+    })
+}
+
 fn source_data(settings: &Settings) -> Result<Source> {
     let backend = settings.backend_type.unwrap_or_default();
     let path = match backend {
@@ -214,6 +231,7 @@ pub async fn create(
         // The snapshot's identity checks still reject concurrent creation.
         None
     };
+    backend::journal::JournalProvider::status(&journal_backend)?;
     let config_path = Settings::file_path(custom_config.cloned())?;
     let theme_store = ThemeStore::new(custom_config)?;
     let state_dir = settings
@@ -299,6 +317,9 @@ pub async fn create(
     } else {
         copy_inventory(&data, data_before.as_ref().unwrap(), &destination)?;
     }
+    snapshot_backend(backend, &destination)?
+        .validate_backup()
+        .await?;
     let raw_config = match fs::read_to_string(destination.join(ORIGINAL_CONFIG)) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
@@ -361,7 +382,7 @@ pub async fn create(
     Ok(())
 }
 
-pub fn restore(backup: &Path, destination: &Path) -> Result<()> {
+pub async fn restore(backup: &Path, destination: &Path) -> Result<()> {
     let backup = fs::canonicalize(backup).context("Opening backup directory")?;
     let backup_identity = fs::symlink_metadata(&backup)?;
     ensure!(backup_identity.is_dir(), "Backup must be a directory");
@@ -384,16 +405,6 @@ pub fn restore(backup: &Path, destination: &Path) -> Result<()> {
     ensure!(
         manifest.format == FORMAT && manifest.version == VERSION,
         "Unsupported backup format or version"
-    );
-    let backend_available = match manifest.backend {
-        BackendType::Json => cfg!(feature = "json"),
-        BackendType::Sqlite => cfg!(feature = "sqlite"),
-        BackendType::File => cfg!(feature = "file"),
-        BackendType::Vjournal => cfg!(feature = "vjournal"),
-    };
-    ensure!(
-        backend_available,
-        "This build does not include the backup's backend"
     );
     for path in manifest.files.keys().chain(manifest.directories.iter()) {
         validate_relative(path)?;
@@ -426,6 +437,7 @@ pub fn restore(backup: &Path, destination: &Path) -> Result<()> {
         "Backup is missing its configuration"
     );
     let destination = resolve_root(destination)?;
+    let snapshot = snapshot_backend(manifest.backend, &destination)?;
     ensure!(
         !destination.starts_with(&backup),
         "Restore destination must be outside the backup"
@@ -437,6 +449,7 @@ pub fn restore(backup: &Path, destination: &Path) -> Result<()> {
     for (relative, record) in &actual.files {
         copy_file_checked(&backup.join(relative), &destination.join(relative), record)?;
     }
+    snapshot.validate_backup().await?;
     let config_text = fs::read_to_string(destination.join(CONFIG))?;
     let mut document = config_text.parse::<toml_edit::DocumentMut>()?;
     document["backend_type"] = toml_edit::value(backend_name(manifest.backend));

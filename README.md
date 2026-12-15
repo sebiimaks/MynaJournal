@@ -247,6 +247,10 @@ entry-list action is involved. In insertion mode, letters are ordinary text.
 | Toggle the full-screen pane | `Ctrl-F` in normal mode |
 | Help / configuration / return to journals | `?` / `!` / `q` |
 
+Editing or deleting an entry clears pending redo actions for that entry.
+You can still undo the change and redo changes to other entries. In multi-select, `q`
+clears the selection and returns to browsing even when details are hidden.
+
 A successful reload starts a fresh undo/redo history and clears multi-selection,
 so earlier actions cannot change entries or metadata edited outside the app.
 If reloading fails, the current entries and history are retained.
@@ -279,8 +283,14 @@ for example `20261027_194218`. Select **Markdown** for new `.md` files. Each ent
 has YAML front matter for its title, date, tags and identity; the editor shows
 only the body. See [File backend](FILE-BACKEND.md) for the format and safeguards.
 
+JSON journals with extra entry fields remain readable. To avoid losing those
+fields, MynaJournal refuses writes to the whole journal. Keep an original copy
+before converting custom fields to the supported format.
+
 VJOURNAL storage can be placed in a directory managed by an external CalDAV
 client. MynaJournal itself does not connect to a server or watch that directory.
+Editing a title or priority preserves the original start time, time zone,
+descriptions and recurrence rules.
 
 To transfer entries between backends, use `v` to select entries and `>` to export
 transfer JSON, then import it into the destination:

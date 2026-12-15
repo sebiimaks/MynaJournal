@@ -100,7 +100,7 @@ pub trait DataProvider {
     ) -> anyhow::Result<()> {
         anyhow::bail!("This provider does not support journal protection")
     }
-    /// Retain backend-specific deletion snapshots only while undo/redo can restore them.
+    /// Reserve these IDs and retain deletion snapshots while undo/redo can restore them.
     fn retain_restore_metadata(&mut self, _entry_ids: &[u32]) {}
 
     async fn load_all_entries(&mut self) -> anyhow::Result<Vec<Entry>>;

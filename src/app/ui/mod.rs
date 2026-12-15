@@ -365,7 +365,8 @@ impl UIComponents<'_> {
         if self.details_hidden
             && (self.has_popup()
                 || self.concealed_exit.is_some()
-                || (!self.editor.is_insert_mode()
+                || (!self.entries_list.multi_select_mode
+                    && !self.editor.is_insert_mode()
                     && *input
                         == Input::new(
                             crossterm::event::KeyCode::Char('q'),

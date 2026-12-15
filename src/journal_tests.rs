@@ -67,7 +67,7 @@ async fn journal_locking_survives_native_backup_restore_and_archiving_without_in
             .await
             .unwrap();
         let restored = temporary.path().join("restored");
-        backup::restore(&backup_path, &restored).unwrap();
+        backup::restore(&backup_path, &restored).await.unwrap();
         let restored_settings = Settings::new(Some(restored.join("config"))).await.unwrap();
         assert_eq!(restored_settings.auto_title, personal.auto_title);
         let restored_storage = crate::journal_storage::backend(&restored_settings).unwrap();
@@ -261,7 +261,7 @@ where
     assert!(command.execute_backup().await.unwrap());
 
     let restored = temporary.path().join("restored-work");
-    backup::restore(&backup_path, &restored).unwrap();
+    backup::restore(&backup_path, &restored).await.unwrap();
     let restored_settings = Settings::new(Some(restored.join("config"))).await.unwrap();
     assert_eq!(read_one(open(restored_settings).await).await, work_entry);
     assert_eq!(read_one(open(personal.clone()).await).await, original);
@@ -391,16 +391,20 @@ async fn resetting_managed_storage_defaults_keeps_backend_and_state_paths_privat
 
     let mut personal_state = AppState::default();
     personal_state.set_entries_list_percentage(20);
-    personal_state.save(&personal).unwrap();
+    personal_state.save(&personal, None).unwrap();
     let mut work_state = AppState::default();
     work_state.set_entries_list_percentage(55);
-    work_state.save(&after).unwrap();
+    work_state.save(&after, None).unwrap();
     assert_eq!(
-        AppState::load(&personal).unwrap().entries_list_percentage(),
+        AppState::load(&personal, None)
+            .unwrap()
+            .entries_list_percentage(),
         20
     );
     assert_eq!(
-        AppState::load(&after).unwrap().entries_list_percentage(),
+        AppState::load(&after, None)
+            .unwrap()
+            .entries_list_percentage(),
         55
     );
 }

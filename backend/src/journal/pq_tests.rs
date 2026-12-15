@@ -135,6 +135,71 @@ pub(super) async fn write_encrypted_store(
 }
 
 #[tokio::test]
+async fn backup_rejects_a_wrapped_key_truncated_after_the_age_header() {
+    let dir = tempfile::tempdir().unwrap();
+    let backend = backends(dir.path()).remove(0);
+    let (mut provider, _) = legacy_provider(&backend).await;
+    provider.close_for_move().await.unwrap();
+    drop(provider);
+    let mut header = read_header(&backend).unwrap().unwrap();
+    let footer = header
+        .wrapped_key
+        .rfind("-----END AGE ENCRYPTED FILE-----")
+        .unwrap();
+    header.wrapped_key.truncate(footer);
+    write_json(&backend.header_path(), &header).unwrap();
+    let error = backend.validate_backup().await.unwrap_err();
+    assert!(
+        error.to_string().contains("Invalid journal key"),
+        "{error:#}"
+    );
+}
+
+#[tokio::test]
+#[cfg(any(feature = "file", feature = "vjournal"))]
+async fn protected_backup_rejects_unreadable_files_even_with_an_intact_marker() {
+    let dir = tempfile::tempdir().unwrap();
+    for backend in backends(dir.path())
+        .into_iter()
+        .filter(JournalBackend::directory)
+    {
+        let (mut provider, _) = legacy_provider(&backend).await;
+        provider.close_for_move().await.unwrap();
+        drop(provider);
+        backend.validate_backup().await.unwrap();
+        let invalid = backend.path().join(match &backend {
+            #[cfg(feature = "file")]
+            JournalBackend::File(..) => "unreadable.md",
+            #[cfg(feature = "vjournal")]
+            JournalBackend::Vjournal(_) => "unreadable.ics",
+            #[allow(unreachable_patterns)]
+            _ => unreachable!(),
+        });
+        fs::write(&invalid, "damaged journal entry").unwrap();
+        let error = backend.validate_backup().await.unwrap_err();
+        assert!(error.to_string().contains("unreadable"), "{error:#}");
+        assert_eq!(
+            fs::read_to_string(invalid).unwrap(),
+            "damaged journal entry"
+        );
+    }
+}
+
+#[tokio::test]
+async fn legacy_backup_requires_its_header_on_every_backend() {
+    let dir = tempfile::tempdir().unwrap();
+    for backend in backends(dir.path()) {
+        let (mut provider, _) = legacy_provider(&backend).await;
+        provider.close_for_move().await.unwrap();
+        drop(provider);
+        backend.validate_backup().await.unwrap();
+        fs::remove_file(backend.header_path()).unwrap();
+        let error = backend.validate_backup().await.unwrap_err();
+        assert!(error.to_string().contains("missing its key header"));
+    }
+}
+
+#[tokio::test]
 async fn legacy_journals_upgrade_all_backends_without_losing_fields_or_metadata() {
     let dir = tempfile::tempdir().unwrap();
     for backend in backends(dir.path()) {

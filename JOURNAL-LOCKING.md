@@ -52,8 +52,15 @@ The replacement store must be flushed to disk before its key header is published
 or the original is removed. A failed flush stops the upgrade. Cleanup has its own
 durable record outside the directories being deleted, so reopening can resume
 after only some old files or staging files have been removed. Recovery checks the
-retained journal, key header and cleanup targets before continuing; replaced or
-unexpected files are preserved for manual recovery.
+retained journal and key header, then verifies the identity and contents of every
+remaining file before removing any of them. Files added, replaced or edited in
+place stop cleanup. Keep all remaining files together for manual recovery.
+
+The cleanup record stores fingerprints without exposing filenames. Its 64 MiB
+limit accommodates roughly one million files. Older cleanup records have only
+whole-store checksums. If an older interrupted cleanup left a partially deleted
+directory whose remaining files cannot be verified, recovery preserves it for
+manual inspection.
 
 The upgraded format requires MynaJournal 0.26.1 or newer. There is no downgrade action;
 use your pre-upgrade backup in a separate profile if an older release is needed.

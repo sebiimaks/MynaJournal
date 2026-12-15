@@ -7,15 +7,29 @@ use anyhow::anyhow;
 use log::LevelFilter;
 use simplelog::{Config, WriteLogger};
 
+use crate::journal_storage::{AuxiliaryFile, checked_auxiliary_path};
+
 const LOG_MAX_SIZE: u64 = 1_000;
 
 pub fn validate_destination(
     path: &Path,
     settings: &crate::settings::Settings,
     config: Option<PathBuf>,
-) -> anyhow::Result<()> {
-    use crate::settings::{BackendType, Settings};
-    let destination = resolve_destination(path)?;
+) -> anyhow::Result<PathBuf> {
+    let config_path = crate::settings::Settings::file_path(config)?;
+    let collection = match crate::journals::journal_for_config(&config_path)? {
+        Some((store, _)) => store,
+        None => crate::journals::JournalStore::new(config_path.clone())?,
+    };
+    let protected = vec![
+        (config_path, false),
+        (collection.root().to_owned(), true),
+        (
+            crate::app::state::AppState::get_persist_path(settings)?,
+            false,
+        ),
+    ];
+    let destination = checked_auxiliary_path(path, settings, protected, AuxiliaryFile::Log)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
@@ -24,102 +38,10 @@ pub fn validate_destination(
             "The log destination cannot be a hard-linked file"
         );
     }
-    anyhow::ensure!(
-        !crate::journal_storage::is_protection_file(&destination),
-        "The log destination cannot be a journal protection file"
-    );
-    let config_path = Settings::file_path(config)?;
-    let collection = match crate::journals::journal_for_config(&config_path)? {
-        Some((store, _)) => store,
-        None => crate::journals::JournalStore::new(config_path.clone())?,
-    };
-    let mut protected = vec![(config_path, false), (collection.root().to_owned(), true)];
-    for kind in [
-        #[cfg(feature = "json")]
-        BackendType::Json,
-        #[cfg(feature = "sqlite")]
-        BackendType::Sqlite,
-        #[cfg(feature = "file")]
-        BackendType::File,
-        #[cfg(feature = "vjournal")]
-        BackendType::Vjournal,
-    ] {
-        let mut candidate = settings.clone();
-        candidate.backend_type = Some(kind);
-        let storage = crate::journal_storage::backend(&candidate)?;
-        protected.extend(
-            storage
-                .reserved_paths()
-                .into_iter()
-                .map(|path| (path, false)),
-        );
-        protected.push((
-            storage.path().to_owned(),
-            matches!(kind, BackendType::File | BackendType::Vjournal),
-        ));
-        for suffix in [".lock", "-journal", "-wal", "-shm"] {
-            let mut sidecar = storage.path().as_os_str().to_os_string();
-            sidecar.push(suffix);
-            protected.push((PathBuf::from(sidecar), false));
-        }
-    }
-    for (path, directory) in protected {
-        // An unavailable, unused backend must not prevent logging to a valid
-        // unrelated path. The destination itself was fully resolved above.
-        let Ok(path) = resolve_destination(&path) else {
-            continue;
-        };
-        #[cfg(unix)]
-        let alias = {
-            use std::os::unix::fs::MetadataExt;
-            match (fs::metadata(&path), fs::metadata(&destination)) {
-                (Ok(left), Ok(right)) => left.dev() == right.dev() && left.ino() == right.ino(),
-                _ => false,
-            }
-        };
-        #[cfg(not(unix))]
-        let alias = false;
-        anyhow::ensure!(
-            destination != path
-                && !(directory && crate::journal_storage::is_within_directory(&destination, &path))
-                && !alias,
-            "Choose a log destination outside journal storage, protection files and configuration"
-        );
-    }
-    Ok(())
+    Ok(destination)
 }
 
-fn resolve_destination(path: &Path) -> anyhow::Result<PathBuf> {
-    let absolute = std::path::absolute(path)?;
-    let mut resolved = PathBuf::new();
-    for component in absolute.components() {
-        match component {
-            std::path::Component::CurDir => continue,
-            std::path::Component::ParentDir => {
-                resolved.pop();
-            }
-            _ => resolved.push(component.as_os_str()),
-        }
-        match fs::canonicalize(&resolved) {
-            Ok(path) => resolved = path,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                anyhow::ensure!(
-                    fs::symlink_metadata(&resolved).is_err(),
-                    "Log path contains an unresolved symbolic link"
-                );
-            }
-            Err(error) => return Err(error.into()),
-        }
-    }
-    Ok(resolved)
-}
-
-pub fn setup_logging(level: u8, path: Option<PathBuf>) -> anyhow::Result<()> {
-    let path = match path {
-        Some(path) => path,
-        None => get_default_path()?,
-    };
-
+pub fn setup_logging(level: u8, path: PathBuf) -> anyhow::Result<()> {
     let mut append = false;
 
     if !path.exists() {

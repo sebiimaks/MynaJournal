@@ -65,7 +65,7 @@ git2 = { version = "0.21", default-features = false }
 rayon = "1.12"
 rand = "0.8.8"
 fuzzy-matcher = "0.3"
-path-absolutize = "4.0"
+path-absolutize = { version = "4.0", optional = true }
 tui-textarea = { package = "ratatui-textarea", version = "0.9.3" }
 unicode-segmentation = "1.13"
 unicode-width = "0.2"
@@ -81,9 +81,9 @@ sqlx-sqlite = { path = "vendor/sqlx-sqlite" }
 
 [features]
 default = ["json", "sqlite", "vjournal", "file"]
-json =[]
-sqlite = ["dep:sqlx"]
-vjournal = ["dep:vobject", "dep:uuid"]
+json = ["dep:path-absolutize"]
+sqlite = ["dep:sqlx", "dep:path-absolutize"]
+vjournal = ["dep:vobject", "dep:uuid", "dep:path-absolutize"]
 file = ["dep:serde-saphyr", "dep:uuid"]
 
 [[bin]]

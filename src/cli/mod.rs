@@ -129,7 +129,7 @@ impl Cli {
         };
         match command {
             backup::BackupCommand::Restore { directory, to } => {
-                backup::restore(directory, to)?;
+                backup::restore(directory, to).await?;
                 println!(
                     "Restored a separate profile at {}. Open it with --config pointing to its config directory.",
                     std::path::absolute(to)?.display()
@@ -203,7 +203,20 @@ impl Cli {
     }
 
     pub async fn handle_cli(mut self, settings: &mut Settings) -> anyhow::Result<CliResult> {
+        let mut log_path = self.log_file.take().map_or_else(default_log_path, Ok)?;
         if let Some(overrides) = self.storage_override_settings(settings)? {
+            // Keep the saved journal protected even when this launch uses another file.
+            log_path = crate::logging::validate_destination(
+                &log_path,
+                settings,
+                self.config_path.clone(),
+            )?;
+            if matches!(
+                self.command,
+                None | Some(CliCommand::ImportJournals { .. } | CliCommand::AssignPriority { .. })
+            ) {
+                crate::app::state::AppState::checked_path(settings, None)?;
+            }
             *settings = overrides;
         }
         // Only the selected backend needs directories. Inactive overrides must
@@ -237,9 +250,15 @@ impl Cli {
             _ => {}
         }
 
-        let log_path = self.log_file.take().map_or_else(default_log_path, Ok)?;
-        crate::logging::validate_destination(&log_path, settings, self.config_path.clone())?;
-        setup_logging(self.verbose, Some(log_path))?;
+        let log_path =
+            crate::logging::validate_destination(&log_path, settings, self.config_path.clone())?;
+        if let Some(CliCommand::ImportJournals { file_path }) = &self.command {
+            anyhow::ensure!(
+                crate::journal_storage::resolve_file_target(file_path)? != log_path,
+                "The log destination cannot be the import source"
+            );
+        }
+        setup_logging(self.verbose, log_path)?;
 
         if let Some(cmd) = self.command.take() {
             cmd.exec(settings, self.config_path.as_ref())
@@ -547,6 +566,113 @@ mod tests {
             );
             assert!(dir.path().join("file-entries").is_dir());
         }
+    }
+
+    #[tokio::test]
+    async fn log_rotation_cannot_truncate_a_pending_import() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("transfer.json");
+        let data = "x".repeat(1500);
+        fs::write(&source, &data).unwrap();
+        let path = source.to_str().unwrap();
+        let cli = Cli::parse_from([
+            "mjournal",
+            "--config",
+            dir.path().to_str().unwrap(),
+            "--log",
+            path,
+            "import-journals",
+            "--path",
+            path,
+        ]);
+        let error = cli.handle_cli(&mut Settings::default()).await.unwrap_err();
+        assert!(error.to_string().contains("import source"));
+        assert_eq!(fs::read_to_string(source).unwrap(), data);
+    }
+
+    #[cfg(all(feature = "sqlite", unix))]
+    #[tokio::test]
+    async fn log_rotation_protects_sqlites_lexically_resolved_database_and_sidecars() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("other/child")).unwrap();
+        std::os::unix::fs::symlink("other/child", dir.path().join("link")).unwrap();
+        let mut settings = Settings::default();
+        settings.sqlite_backend.file_path = Some(dir.path().join("link/../entries.db"));
+        for name in [
+            "entries.db",
+            "entries.db-journal",
+            "entries.db-wal",
+            "entries.db-shm",
+        ] {
+            let path = dir.path().join(name);
+            let data = "x".repeat(1500);
+            fs::write(&path, &data).unwrap();
+            let cli = Cli::parse_from([
+                "mjournal",
+                "--config",
+                dir.path().to_str().unwrap(),
+                "--log",
+                path.to_str().unwrap(),
+                "print-config",
+            ]);
+            let error = cli.handle_cli(&mut settings).await.unwrap_err();
+            assert!(error.to_string().contains("log destination"));
+            assert_eq!(fs::read_to_string(path).unwrap(), data);
+        }
+    }
+
+    #[cfg(feature = "json")]
+    #[tokio::test]
+    async fn log_rotation_protects_both_saved_and_overridden_journals() {
+        let dir = tempfile::tempdir().unwrap();
+        let saved = dir.path().join("saved.json");
+        let effective = dir.path().join("override.json");
+        let data = "x".repeat(1500);
+        for path in [&saved, &effective] {
+            fs::write(path, &data).unwrap();
+            let mut settings = Settings {
+                app_state_dir: Some(dir.path().join("state")),
+                ..Default::default()
+            };
+            settings.json_backend.file_path = Some(saved.clone());
+            let cli = Cli::parse_from([
+                "mjournal",
+                "--config",
+                dir.path().to_str().unwrap(),
+                "--json-file-path",
+                effective.to_str().unwrap(),
+                "--log",
+                path.to_str().unwrap(),
+                "print-config",
+            ]);
+
+            let error = cli.handle_cli(&mut settings).await.unwrap_err();
+            assert!(error.to_string().contains("log destination"));
+            assert_eq!(fs::read_to_string(path).unwrap(), data);
+        }
+    }
+
+    #[cfg(feature = "json")]
+    #[tokio::test]
+    async fn storage_override_preserves_the_saved_journal_against_state_writes() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut settings = Settings {
+            app_state_dir: Some(dir.path().into()),
+            ..Default::default()
+        };
+        settings.json_backend.file_path = Some(dir.path().join("state.json"));
+        let cli = Cli::parse_from([
+            "mjournal",
+            "--config",
+            dir.path().to_str().unwrap(),
+            "--json-file-path",
+            dir.path().join("override.json").to_str().unwrap(),
+            "--log",
+            dir.path().join("app.log").to_str().unwrap(),
+        ]);
+        let error = cli.handle_cli(&mut settings).await.unwrap_err();
+        assert!(error.to_string().contains("app state destination"));
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
     }
 
     #[tokio::test]

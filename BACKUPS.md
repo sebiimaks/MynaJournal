@@ -16,6 +16,16 @@ metadata are readable; the backup as a whole is not password protected.
 Keep it in a private location, preferably on encrypted storage.
 See [Journal locking](JOURNAL-LOCKING.md) for protection and key-header details.
 
+Backup and restore check the copied journal without asking for a password.
+They reject whole-journal ciphertext without its key header, a header without
+its data, or a journal whose protection marker or encryption version does not
+match the header. An empty protected journal still has a marker. An unused
+unprotected journal can have no data files yet.
+
+These checks cannot authenticate the encrypted records or show that every
+original entry was present. Before relying on a backup, restore it to a separate
+profile, unlock it and check the entries you expect to find.
+
 Backend and `--config` overrides work as they do when opening the app:
 
 ```sh

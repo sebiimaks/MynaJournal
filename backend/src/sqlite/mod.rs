@@ -22,6 +22,7 @@ const SELECT_ENTRIES: &str = r"SELECT entries.id, entries.title, entries.date, e
 pub struct SqliteDataProvide {
     pool: SqlitePool,
     snapshots: HashMap<u32, Entry>,
+    highest_restorable_id: u32,
 }
 
 impl SqliteDataProvide {
@@ -137,21 +138,36 @@ impl SqliteDataProvide {
         Ok(Self {
             pool,
             snapshots: HashMap::new(),
+            highest_restorable_id: 0,
         })
     }
 
     async fn insert_entry(
+        &self,
         connection: &mut SqliteConnection,
         entry: &mut Entry,
         protection: Option<String>,
     ) -> anyhow::Result<()> {
         let row = sqlx::query(
-            "INSERT INTO entries (title, date, content, priority, protection, mood, journal_prompt) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
-        ).bind(&entry.title).bind(entry.date).bind(&entry.content).bind(entry.priority)
-            .bind(protection).bind(entry.mood.as_ref().map(serde_json::to_string).transpose()?)
-            .bind(entry.journal_prompt.as_ref().map(serde_json::to_string).transpose()?).fetch_one(&mut *connection).await.context("Failed to add entry")?;
+            "INSERT INTO entries (id, title, date, content, priority, protection, mood, journal_prompt)
+             VALUES (max(coalesce((SELECT max(id) FROM entries), 0), $1) + 1, $2, $3, $4, $5, $6, $7, $8)
+             RETURNING id",
+        )
+        .bind(i64::from(self.highest_restorable_id))
+        .bind(&entry.title)
+        .bind(entry.date)
+        .bind(&entry.content)
+        .bind(entry.priority)
+        .bind(protection)
+        .bind(entry.mood.as_ref().map(serde_json::to_string).transpose()?)
+        .bind(entry.journal_prompt.as_ref().map(serde_json::to_string).transpose()?)
+        .fetch_one(&mut *connection)
+        .await
+        .context("Failed to add entry")?;
         let id: i64 = row.try_get(0).context("Reading the new entry ID")?;
         entry.id = u32::try_from(id).context("No entry IDs remain")?;
+        // The inserted ID was free in SQLite. If it was loaded, another writer deleted it.
+        self.check_snapshot(entry.id, None)?;
         Self::insert_tags(connection, entry.id, &entry.tags).await?;
         Ok(())
     }
@@ -172,7 +188,7 @@ impl SqliteDataProvide {
         Ok(())
     }
 
-    async fn read_entries(
+    pub(crate) async fn read_entries(
         connection: &mut SqliteConnection,
         id: Option<u32>,
     ) -> anyhow::Result<Vec<Entry>> {
@@ -232,6 +248,10 @@ fn wipe_snapshot(mut entry: Entry) {
 }
 
 impl DataProvider for SqliteDataProvide {
+    fn retain_restore_metadata(&mut self, ids: &[u32]) {
+        self.highest_restorable_id = ids.iter().copied().max().unwrap_or(0);
+    }
+
     async fn load_all_entries(&mut self) -> anyhow::Result<Vec<Entry>> {
         let mut connection = self.pool.acquire().await?;
         let entries = Self::read_entries(&mut connection, None).await?;
@@ -259,7 +279,8 @@ impl DataProvider for SqliteDataProvide {
             .begin_with("BEGIN IMMEDIATE")
             .await
             .context("Starting entry transaction")?;
-        Self::insert_entry(&mut transaction, &mut entry, protection).await?;
+        self.insert_entry(&mut transaction, &mut entry, protection)
+            .await?;
         transaction.commit().await.context("Committing new entry")?;
         self.remember_entry(entry.clone());
         Ok(entry)
@@ -389,7 +410,8 @@ impl DataProvider for SqliteDataProvide {
                 .as_ref()
                 .map(serde_json::to_string)
                 .transpose()?;
-            Self::insert_entry(&mut transaction, &mut entry, protection).await?;
+            self.insert_entry(&mut transaction, &mut entry, protection)
+                .await?;
             imported.push(entry);
         }
         transaction

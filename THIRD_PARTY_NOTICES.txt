@@ -493,13 +493,13 @@ Published source revision: 9ab6dee710aa384e02ec5e9e2cfeadb2f35abf2a
 Notice [c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08]: LICENSE-APACHE
 Notice [6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6]: LICENSE-MIT
 
-clipboard-win 5.4.1
+clipboard-win 5.4.3
 Declared licence: BSL-1.0
 Selected licence: BSL-1.0
-Crate SHA-256: bde03770d3df201d4fb868f2c9c59e66a3e4e2bd06692a0fe701e7103c7e84d4
+Crate SHA-256: 052af7878466feccda12ba7a6a67d019d712f296809559b47c12c8cc196d3a9a
 Repository: https://github.com/DoumanAsh/clipboard-win
 Published authors: Douman <douman@gmx.se>
-Published source revision: 3b27cf2bfd1adcfa6e0264eb51c1025ddaf0f342
+Published source revision: ed27008ae5d1f10cfbb266de039f0fb35fd05a56
 Notice [c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566]: LICENSE
 
 cmov 0.5.4
@@ -2752,12 +2752,12 @@ Published source revision: c3b6b85f7e1674602c0ed693da985b33b2452c3c
 Notice [0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594]: LICENSE-APACHE
 Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICENSE-MIT
 
-pin-project-lite 0.2.17
+pin-project-lite 0.2.19
 Declared licence: Apache-2.0 OR MIT
 Selected licence: MIT
-Crate SHA-256: a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd
+Crate SHA-256: f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe
 Repository: https://github.com/taiki-e/pin-project-lite
-Published source revision: 3bdf763446aa78f90e3bdac1ef583e014832ab4c
+Published source revision: 84b4841c36fc562b54b8c4be8f31d741cf20dc83
 Notice [0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594]: LICENSE-APACHE
 Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICENSE-MIT
 
@@ -3393,13 +3393,13 @@ Published source revision: 7625c7aa3f0e8ba21e099d1765bcebcb72aa8816
 Notice [62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a]: LICENSE-APACHE
 Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICENSE-MIT
 
-serde 1.0.229
+serde 1.0.230
 Declared licence: MIT OR Apache-2.0
 Selected licence: MIT
-Crate SHA-256: 4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba
+Crate SHA-256: 8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9
 Repository: https://github.com/serde-rs/serde
 Published authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>; David Tolnay <dtolnay@gmail.com>
-Published source revision: 7fc3b4c30c94f73a96ebd1553f2b090d928fc3a8
+Published source revision: 0233d417233589e5429d6235cacdb93d738d543a
 Notice [62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a]: LICENSE-APACHE
 Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICENSE-MIT
 
@@ -3412,23 +3412,23 @@ Published source revision: e3a4566ef2692f6b9c906a103f6841441a1924ba
 Notice [62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a]: LICENSE-APACHE
 Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICENSE-MIT
 
-serde_core 1.0.229
+serde_core 1.0.230
 Declared licence: MIT OR Apache-2.0
 Selected licence: MIT
-Crate SHA-256: 67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48
+Crate SHA-256: 10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28
 Repository: https://github.com/serde-rs/serde
 Published authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>; David Tolnay <dtolnay@gmail.com>
-Published source revision: 7fc3b4c30c94f73a96ebd1553f2b090d928fc3a8
+Published source revision: 0233d417233589e5429d6235cacdb93d738d543a
 Notice [62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a]: LICENSE-APACHE
 Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICENSE-MIT
 
-serde_derive 1.0.229
+serde_derive 1.0.230
 Declared licence: MIT OR Apache-2.0
 Selected licence: MIT
-Crate SHA-256: e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348
+Crate SHA-256: b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e
 Repository: https://github.com/serde-rs/serde
 Published authors: Erick Tryzelaar <erick.tryzelaar@gmail.com>; David Tolnay <dtolnay@gmail.com>
-Published source revision: 7fc3b4c30c94f73a96ebd1553f2b090d928fc3a8
+Published source revision: 0233d417233589e5429d6235cacdb93d738d543a
 Notice [62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a]: LICENSE-APACHE
 Notice [23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3]: LICENSE-MIT
 
@@ -5170,7 +5170,7 @@ sqlx-sqlite 0.8.6
 Declared licence: MIT OR Apache-2.0
 Selected licence: MIT
 Vendored source: vendor/sqlx-sqlite
-Vendored source SHA-256: c49a18f641f8f75bcfd31e6df614380e6eef1c95eb3f9c9f9757b118c8f96457
+Vendored source SHA-256: 84fd195a4ef650ca6cdbcd2dccb43abdc752ce314dfccefc9e53eb342f21ce7a
 Original crate SHA-256: c2d12fe70b2c1b4401038055f90f151b78208de1f9f89a7dbfd41587a10c3eea
 Local changes: The Cargo.toml dependency is updated to libsqlite3-sys 0.39.1 with column_metadata enabled; driver Rust source and upstream licence files are unchanged. See vendor/sqlx-sqlite/MYNA-PATCH.md.
 Repository: https://github.com/launchbadge/sqlx
@@ -6298,14 +6298,14 @@ ryu 1.0.23: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/ryu/1.0.23/download :: LICENSE-APACHE
 semver 1.0.28: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/semver/1.0.28/download :: LICENSE-APACHE
-serde 1.0.229: LICENSE-APACHE
-Source: https://crates.io/api/v1/crates/serde/1.0.229/download :: LICENSE-APACHE
+serde 1.0.230: LICENSE-APACHE
+Source: https://crates.io/api/v1/crates/serde/1.0.230/download :: LICENSE-APACHE
 serde-saphyr 2.0.0: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/serde-saphyr/2.0.0/download :: LICENSE-APACHE
-serde_core 1.0.229: LICENSE-APACHE
-Source: https://crates.io/api/v1/crates/serde_core/1.0.229/download :: LICENSE-APACHE
-serde_derive 1.0.229: LICENSE-APACHE
-Source: https://crates.io/api/v1/crates/serde_derive/1.0.229/download :: LICENSE-APACHE
+serde_core 1.0.230: LICENSE-APACHE
+Source: https://crates.io/api/v1/crates/serde_core/1.0.230/download :: LICENSE-APACHE
+serde_derive 1.0.230: LICENSE-APACHE
+Source: https://crates.io/api/v1/crates/serde_derive/1.0.230/download :: LICENSE-APACHE
 serde_json 1.0.157: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/serde_json/1.0.157/download :: LICENSE-APACHE
 serde_urlencoded 0.7.1: LICENSE-APACHE
@@ -6567,8 +6567,8 @@ pin-project 1.1.13: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/pin-project/1.1.13/download :: LICENSE-MIT
 pin-project-internal 1.1.13: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/pin-project-internal/1.1.13/download :: LICENSE-MIT
-pin-project-lite 0.2.17: LICENSE-MIT
-Source: https://crates.io/api/v1/crates/pin-project-lite/0.2.17/download :: LICENSE-MIT
+pin-project-lite 0.2.19: LICENSE-MIT
+Source: https://crates.io/api/v1/crates/pin-project-lite/0.2.19/download :: LICENSE-MIT
 portable-atomic 1.15.0: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/portable-atomic/1.15.0/download :: LICENSE-MIT
 portable-atomic-util 0.2.8: LICENSE-MIT
@@ -6587,14 +6587,14 @@ rustversion 1.0.23: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/rustversion/1.0.23/download :: LICENSE-MIT
 semver 1.0.28: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/semver/1.0.28/download :: LICENSE-MIT
-serde 1.0.229: LICENSE-MIT
-Source: https://crates.io/api/v1/crates/serde/1.0.229/download :: LICENSE-MIT
+serde 1.0.230: LICENSE-MIT
+Source: https://crates.io/api/v1/crates/serde/1.0.230/download :: LICENSE-MIT
 serde-saphyr 2.0.0: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/serde-saphyr/2.0.0/download :: LICENSE-MIT
-serde_core 1.0.229: LICENSE-MIT
-Source: https://crates.io/api/v1/crates/serde_core/1.0.229/download :: LICENSE-MIT
-serde_derive 1.0.229: LICENSE-MIT
-Source: https://crates.io/api/v1/crates/serde_derive/1.0.229/download :: LICENSE-MIT
+serde_core 1.0.230: LICENSE-MIT
+Source: https://crates.io/api/v1/crates/serde_core/1.0.230/download :: LICENSE-MIT
+serde_derive 1.0.230: LICENSE-MIT
+Source: https://crates.io/api/v1/crates/serde_derive/1.0.230/download :: LICENSE-MIT
 serde_json 1.0.157: LICENSE-MIT
 Source: https://crates.io/api/v1/crates/serde_json/1.0.157/download :: LICENSE-MIT
 syn 1.0.109: LICENSE-MIT
@@ -6894,8 +6894,8 @@ pin-project 1.1.13: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/pin-project/1.1.13/download :: LICENSE-APACHE
 pin-project-internal 1.1.13: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/pin-project-internal/1.1.13/download :: LICENSE-APACHE
-pin-project-lite 0.2.17: LICENSE-APACHE
-Source: https://crates.io/api/v1/crates/pin-project-lite/0.2.17/download :: LICENSE-APACHE
+pin-project-lite 0.2.19: LICENSE-APACHE
+Source: https://crates.io/api/v1/crates/pin-project-lite/0.2.19/download :: LICENSE-APACHE
 portable-atomic 1.15.0: LICENSE-APACHE
 Source: https://crates.io/api/v1/crates/portable-atomic/1.15.0/download :: LICENSE-APACHE
 portable-atomic-util 0.2.8: LICENSE-APACHE
@@ -9152,8 +9152,8 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 NOTICE [c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566]
-clipboard-win 5.4.1: LICENSE
-Source: https://raw.githubusercontent.com/DoumanAsh/clipboard-win/3b27cf2bfd1adcfa6e0264eb51c1025ddaf0f342/LICENSE
+clipboard-win 5.4.3: LICENSE
+Source: https://raw.githubusercontent.com/DoumanAsh/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE
 error-code 3.4.0: LICENSE
 Source: https://crates.io/api/v1/crates/error-code/3.4.0/download :: LICENSE
 ryu 1.0.23: LICENSE-BOOST

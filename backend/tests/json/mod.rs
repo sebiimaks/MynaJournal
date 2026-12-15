@@ -26,6 +26,42 @@ async fn create_provide_with_two_entries(temp_file: &NamedTempFile) -> JsonDataP
 }
 
 #[tokio::test]
+async fn writes_refuse_to_discard_unknown_fields_even_on_an_untouched_entry() {
+    for version in [None, Some(2), Some(3)] {
+        let file = NamedTempFile::new().unwrap();
+        drop(create_provide_with_two_entries(&file).await);
+        let mut rows: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(file.path()).unwrap()).unwrap();
+        rows[1]["custom_metadata"] = serde_json::json!({"extra": [1, 2]});
+        let store = match version {
+            Some(version) => {
+                serde_json::json!({"format": "tui-journal", "version": version, "entries": rows})
+            }
+            None => rows,
+        };
+        let bytes = serde_json::to_vec_pretty(&store).unwrap();
+        std::fs::write(file.path(), &bytes).unwrap();
+        let mut provider = JsonDataProvide::new(file.path().to_owned());
+        let mut entries = provider.load_all_entries().await.unwrap();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(
+            provider
+                .get_export_object(&[0, 1])
+                .await
+                .unwrap()
+                .entries
+                .len(),
+            2
+        );
+        let error = provider.assign_priority_to_entries(5).await.unwrap_err();
+        assert!(error.to_string().contains("unknown JSON entry fields"));
+        entries[0].title = "New title".into();
+        assert!(provider.update_entry(entries.remove(0)).await.is_err());
+        assert_eq!(std::fs::read(file.path()).unwrap(), bytes);
+    }
+}
+
+#[tokio::test]
 async fn create_provider_with_default_entries() {
     let temp_file = Builder::new()
         .prefix("json_create_default")

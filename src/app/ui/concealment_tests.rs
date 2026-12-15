@@ -321,6 +321,36 @@ async fn unprotected_journals_offer_hide_details_and_keep_note_security() {
 }
 
 #[tokio::test]
+async fn q_leaves_multi_select_without_quitting_or_revealing_details() {
+    for protected in [false, true] {
+        for hidden in [false, true] {
+            for selected in [false, true] {
+                let (mut app, mut ui) = journal_app(protected).await;
+                UICommand::EnterMultiSelectMode
+                    .execute(&mut ui, &mut app)
+                    .await
+                    .unwrap();
+                if selected {
+                    app.selected_entries.insert(0);
+                }
+                if hidden {
+                    ui.handle_input(&control('o'), &mut app).await.unwrap();
+                }
+                assert!(matches!(
+                    ui.handle_input(&key(KeyCode::Char('q')), &mut app)
+                        .await
+                        .unwrap(),
+                    HandleInputReturnType::Handled
+                ));
+                assert!(!ui.entries_list.multi_select_mode);
+                assert!(app.selected_entries.is_empty());
+                assert_eq!(ui.is_details_hidden(), hidden);
+            }
+        }
+    }
+}
+
+#[tokio::test]
 async fn unprotected_journals_can_toggle_details_in_multiselect_and_keep_selection() {
     let (mut app, mut ui) = journal_app(false).await;
     UICommand::EnterMultiSelectMode

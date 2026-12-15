@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file.
 
 - Clarify the entry deletion confirmation to refer to the selected journal entry
 - Show the app version beneath the opening journal selector, with the version number highlighted like its command keys
+- Prevent redo from editing or deleting a replacement entry and keep unrelated redo actions available
+- Check layout and log destinations against journal storage, including saved paths when a launch override is used
+- Preserve untouched VJOURNAL properties on ordinary edits and refuse JSON writes that would discard unknown entry fields
+- Check protected journal components before completing a backup or restore, and verify recovery files before resuming interrupted cleanup
+- Make `q` leave multi-select even when details are hidden
+- Replace five withdrawn crate versions, check for withdrawals weekly and renew the two scoped dependency exceptions to 31 March 2027
 
 ## 0.26.1 - 2026-12-12
 

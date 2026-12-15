@@ -33,7 +33,23 @@ jobs:
         run: |
           cargo fetch --locked
           git clone --depth 1 https://github.com/RustSec/advisory-db.git "$RUNNER_TEMP/advisory-db"
-      - name: Test advisory policy
-        run: python3 scripts/test-audit-dependencies.py
+      - name: Test dependency checks
+        run: |
+          python3 scripts/test-audit-dependencies.py
+          python3 scripts/test-check-yanked.py
       - name: Check advisories and expiring exceptions
         run: python3 scripts/audit-dependencies.py --database "$RUNNER_TEMP/advisory-db" --no-fetch
+
+  yanked:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Check locked crates against the live crates.io index
+        run: python3 scripts/check-yanked.py

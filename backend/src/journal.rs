@@ -20,6 +20,10 @@ use std::{
 };
 use zeroize::{Zeroize, Zeroizing};
 
+mod backup;
+mod cleanup;
+use cleanup::{MAX_CLEANUP_ITEMS, MAX_PENDING_BYTES};
+
 pub const LEGACY_RECORD_VERSION: u32 = 2;
 pub const RECORD_VERSION: u32 = 3;
 const HEADER_FORMAT: &str = "myna-journal/locked-journal";
@@ -164,6 +168,7 @@ struct Header {
     identity: String,
     wrapped_key: String,
 }
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Payload {
@@ -219,6 +224,8 @@ struct Cleanup {
     previous: Option<CleanupIdentity>,
     work: Option<CleanupIdentity>,
     legacy_stage: Option<CleanupIdentity>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    contents: Option<std::collections::BTreeSet<String>>,
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -493,6 +500,11 @@ impl JournalProvider {
         self.reload_required = true;
         self.check()?;
         preflight(&self.backend)?;
+        // Leave room for a marker, directory roots, locks and the migration owner.
+        ensure!(
+            !self.backend.directory() || records.len() <= MAX_CLEANUP_ITEMS - 8,
+            "Journal has too many files for safe conversion cleanup"
+        );
         #[cfg(feature = "sqlite")]
         if let Some(Native::Sqlite(provider)) = &self.native {
             provider.validate_journal_conversion().await?;
@@ -1231,16 +1243,16 @@ fn encrypt_record_identity(
         ciphertext,
     }))
 }
-fn decrypt_record(header: &Header, key: &JournalKey, entry: Entry) -> Result<JournalRecord> {
+fn record_envelope(entry: &Entry) -> Result<&EncryptedNote> {
     entry.validate_protection()?;
     ensure!(
-        is_record(&entry) && entry.title == "Locked entry" && entry.date == DateTime::UNIX_EPOCH,
+        is_record(entry) && entry.title == "Locked entry" && entry.date == DateTime::UNIX_EPOCH,
         "Protected journal contains an unencrypted or malformed entry"
     );
-    let envelope = entry
-        .protection
-        .as_ref()
-        .context("Missing encrypted entry")?;
+    entry.protection.as_ref().context("Missing encrypted entry")
+}
+fn decrypt_record(header: &Header, key: &JournalKey, entry: Entry) -> Result<JournalRecord> {
+    let envelope = record_envelope(&entry)?;
     ensure!(
         header.version == key.header_version() && envelope.version == key.record_version(),
         "Journal entry encryption version does not match its key header"
@@ -1352,8 +1364,15 @@ fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
         );
     }
     let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
-    serde_json::to_writer(&mut tmp, value)?;
-    tmp.flush()?;
+    {
+        let mut writer = std::io::BufWriter::new(&mut tmp);
+        serde_json::to_writer(&mut writer, value)?;
+        writer.flush()?;
+    }
+    ensure!(
+        tmp.as_file().metadata()?.len() <= MAX_PENDING_BYTES as u64,
+        "Journal protection record is too large"
+    );
     tmp.as_file().sync_all()?;
     tmp.persist(path)?;
     sync_parent(path)
@@ -1504,6 +1523,7 @@ fn hash_path(path: &Path, hasher: &mut Sha256) -> Result<()> {
     }
     Ok(())
 }
+#[cfg(test)]
 fn remove_store(path: &Path) -> Result<()> {
     if !exists(path)? {
         return Ok(());
@@ -1567,10 +1587,12 @@ fn validate_transaction_directory(path: &Path, token: &str) -> Result<fs::Metada
     Ok(after)
 }
 fn read_transition(backend: &JournalBackend) -> Result<Transition> {
-    let tx: Transition = serde_json::from_slice(&read_bounded(&backend.pending_path(), 32768)?)?;
+    let bytes = read_bounded(&backend.pending_path(), MAX_PENDING_BYTES)?;
+    let tx: Transition = serde_json::from_slice(&bytes)?;
     ensure!(
-        matches!(tx.version, 1..=3)
-            && (tx.version == 3) == tx.cleanup.is_some()
+        matches!(tx.version, 1..=4)
+            && (tx.version >= 3) == tx.cleanup.is_some()
+            && (tx.version == 4 || bytes.len() <= 32768)
             && tx.token.len() == 32
             && tx.token.bytes().all(|b| b.is_ascii_hexdigit()),
         "Invalid journal conversion record"
@@ -1584,6 +1606,10 @@ fn read_transition(backend: &JournalBackend) -> Result<Transition> {
         validate_header(h)?;
     }
     if let Some(cleanup) = &tx.cleanup {
+        ensure!(
+            (tx.version == 4) == cleanup.contents.is_some(),
+            "Invalid journal cleanup inventory"
+        );
         if let Some(header) = &cleanup.header {
             validate_header(header)?;
         }
@@ -1606,9 +1632,8 @@ fn read_transition(backend: &JournalBackend) -> Result<Transition> {
 }
 
 // The pending intent lives outside every deletion target. Once this record is
-// durable, cleanup no longer relies on intact contents or an owner.json that it
-// may already have deleted. The retained journal and target identities are still
-// checked on every retry.
+// durable, cleanup can verify each remaining file independently, even if it
+// already deleted other files or the migration's owner.json.
 fn begin_cleanup(backend: &JournalBackend, tx: &mut Transition) -> Result<()> {
     ensure!(
         matches!(tx.version, 1 | 2) && tx.cleanup.is_none(),
@@ -1634,12 +1659,6 @@ fn begin_cleanup(backend: &JournalBackend, tx: &mut Transition) -> Result<()> {
     }
     let previous = sibling(backend.path(), &format!(".myna-previous-{}", tx.token));
     let previous_identity = CleanupIdentity::read(&previous)?;
-    if previous_identity.is_some() {
-        ensure!(
-            tx.new_hash.is_some() && store_hash(&previous)? == tx.old_hash,
-            "Original journal changed during conversion cleanup"
-        );
-    }
     let work = transaction_directory(backend, &tx.token);
     let legacy_stage = sibling(backend.path(), &format!(".myna-stage-{}", tx.token));
     let work_identity = CleanupIdentity::read(&work)?;
@@ -1651,11 +1670,26 @@ fn begin_cleanup(backend: &JournalBackend, tx: &mut Transition) -> Result<()> {
         );
         if work_identity.is_some() {
             validate_transaction_directory(&work, &tx.token)?;
+            cleanup::check_work_children(&work)?;
         }
     } else {
         ensure!(
             work_identity.is_none(),
             "Unexpected journal migration directory"
+        );
+    }
+    let mut cleanup = Cleanup {
+        header,
+        previous: previous_identity,
+        work: work_identity,
+        legacy_stage: legacy_identity,
+        contents: None,
+    };
+    cleanup.capture(backend, &tx.token)?;
+    if cleanup.previous.is_some() {
+        ensure!(
+            tx.new_hash.is_some() && store_hash(&previous)? == tx.old_hash,
+            "Original journal changed during conversion cleanup"
         );
     }
     let stage = if tx.version == 2 {
@@ -1669,25 +1703,9 @@ fn begin_cleanup(backend: &JournalBackend, tx: &mut Transition) -> Result<()> {
             "Unexpected staged journal data"
         );
     }
-    tx.cleanup = Some(Cleanup {
-        header,
-        previous: previous_identity,
-        work: work_identity,
-        legacy_stage: legacy_identity,
-    });
-    tx.version = 3;
+    tx.cleanup = Some(cleanup);
+    tx.version = 4;
     write_json(&backend.pending_path(), tx)
-}
-
-fn check_cleanup_target(path: &Path, expected: Option<&CleanupIdentity>) -> Result<()> {
-    if let Some(actual) = CleanupIdentity::read(path)? {
-        ensure!(
-            Some(&actual) == expected,
-            "Journal cleanup target was replaced: {}",
-            path.display()
-        );
-    }
-    Ok(())
 }
 
 fn finish_cleanup(backend: &JournalBackend, tx: &Transition) -> Result<()> {
@@ -1710,31 +1728,14 @@ fn finish_cleanup(backend: &JournalBackend, tx: &Transition) -> Result<()> {
         File::open(backend.header_path())?.sync_all()?;
     }
     sync_parent(&backend.header_path())?;
-    let targets = [
-        (
-            sibling(backend.path(), &format!(".myna-previous-{}", tx.token)),
-            cleanup.previous.as_ref(),
-        ),
-        (
-            transaction_directory(backend, &tx.token),
-            cleanup.work.as_ref(),
-        ),
-        (
-            sibling(backend.path(), &format!(".myna-stage-{}", tx.token)),
-            cleanup.legacy_stage.as_ref(),
-        ),
-    ];
-    for (path, expected) in &targets {
-        check_cleanup_target(path, *expected)?;
+    if tx.version == 3 {
+        let mut upgraded = tx.clone();
+        cleanup::upgrade_v3(backend, &mut upgraded)?;
+        return finish_cleanup(backend, &upgraded);
     }
-    for (path, expected) in targets {
-        check_cleanup_target(&path, expected)?;
-        if exists(&path)? {
-            remove_store(&path)?;
-        }
-        // An earlier unlink can have succeeded before its directory flush failed.
-        sync_parent(&path)?;
-    }
+    cleanup.remove_verified(backend, &tx.token)?;
+    // An earlier unlink can have succeeded before its directory flush failed.
+    sync_parent(backend.path())?;
     fs::remove_file(backend.pending_path())?;
     sync_parent(backend.path())
 }
@@ -1839,27 +1840,7 @@ fn preflight(backend: &JournalBackend) -> Result<()> {
             let bytes = fs::read(backend.path())?;
             if !bytes.is_empty() {
                 let value: serde_json::Value = serde_json::from_slice(&bytes)?;
-                let entries = value
-                    .as_array()
-                    .or_else(|| value.get("entries").and_then(serde_json::Value::as_array))
-                    .context("Invalid JSON journal")?;
-                for entry in entries {
-                    let object = entry.as_object().context("Invalid JSON journal entry")?;
-                    ensure!(
-                        object.keys().all(|key| matches!(
-                            key.as_str(),
-                            "id" | "date"
-                                | "title"
-                                | "content"
-                                | "tags"
-                                | "priority"
-                                | "protection"
-                                | "mood"
-                                | "journal_prompt"
-                        )),
-                        "Journal conversion cannot discard unknown JSON entry fields"
-                    );
-                }
+                crate::json::validate_entry_fields(&value)?;
             }
         }
         return Ok(());

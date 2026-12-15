@@ -80,27 +80,32 @@ impl AppState {
         true
     }
 
-    pub fn load(settings: &Settings) -> anyhow::Result<Self> {
+    pub fn load(settings: &Settings, context: Option<&ConfigContext>) -> anyhow::Result<Self> {
+        let state_path = Self::checked_path(settings, context)?;
         // Retain the old state file and any unrelated contents when importing legacy state.
         if settings.app_state_dir.is_none() {
             Self::copy_legacy_state();
         }
 
-        let state_path = Self::get_persist_path(settings)?;
-
-        let state = if state_path.exists() {
-            let state_file = File::open(state_path)
-                .map_err(|err| anyhow!("Failed to load state file. Error info: {err}"))?;
-            serde_json::from_reader(state_file)
-                .map_err(|err| anyhow!("Failed to read state file. Error info: {err}"))?
-        } else {
-            AppState::default()
-        };
-
-        Ok(state)
+        Ok(Self::read_existing(&state_path)?
+            .map(|(state, _)| state)
+            .unwrap_or_default())
     }
 
-    fn get_persist_path(settings: &Settings) -> anyhow::Result<PathBuf> {
+    fn read_existing(path: &Path) -> anyhow::Result<Option<(Self, fs::Permissions)>> {
+        let metadata = match fs::symlink_metadata(path) {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error.into()),
+        };
+        anyhow::ensure!(metadata.is_file(), "App state must be a regular file");
+        let file = File::open(path).context("Failed to open app state")?;
+        let state = serde_json::from_reader(file)
+            .context("The existing file is not valid app state and will be left untouched")?;
+        Ok(Some((state, metadata.permissions())))
+    }
+
+    pub(crate) fn get_persist_path(settings: &Settings) -> anyhow::Result<PathBuf> {
         if let Some(path) = settings.app_state_dir.as_ref() {
             Ok(path.join(STATE_FILE_NAME))
         } else {
@@ -108,48 +113,53 @@ impl AppState {
         }
     }
 
-    pub fn save(&self, settings: &Settings) -> anyhow::Result<()> {
-        let mut state_path = Self::get_persist_path(settings)?;
-        let mut followed_links = 0;
-        loop {
-            match fs::symlink_metadata(&state_path) {
-                Ok(metadata) if metadata.is_symlink() => {
-                    if followed_links == 40 {
-                        bail!("Too many symbolic links in state file path");
-                    }
-                    let target = fs::read_link(&state_path)?;
-                    state_path = if target.is_absolute() {
-                        target
-                    } else {
-                        state_path
-                            .parent()
-                            .context("State file has no parent directory")?
-                            .join(target)
-                    };
-                    followed_links += 1;
-                }
-                Ok(_) => {
-                    state_path = fs::canonicalize(state_path)?;
-                    break;
-                }
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => break,
-                Err(error) => return Err(error.into()),
+    pub(crate) fn checked_path(
+        settings: &Settings,
+        context: Option<&ConfigContext>,
+    ) -> anyhow::Result<PathBuf> {
+        let mut protected = Vec::new();
+        if let Some(context) = context {
+            protected.push((context.settings_path.clone(), false));
+            protected.push((context.themes_path.clone(), true));
+            if context.storage_overridden {
+                // State links can change after the CLI override was applied.
+                let text = match fs::read_to_string(&context.settings_path) {
+                    Ok(text) => text,
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+                    Err(error) => return Err(error.into()),
+                };
+                let saved = Settings::from_config_text(&text, &context.settings_path)?;
+                crate::journal_storage::protect_storage_paths(&saved, &mut protected)?;
             }
         }
-        if let Some(parent) = state_path.parent() {
-            fs::create_dir_all(parent)?;
-        }
+        crate::journal_storage::checked_auxiliary_path(
+            &Self::get_persist_path(settings)?,
+            settings,
+            protected,
+            crate::journal_storage::AuxiliaryFile::State,
+        )
+    }
+
+    pub fn save(&self, settings: &Settings, context: Option<&ConfigContext>) -> anyhow::Result<()> {
+        let state_path = Self::checked_path(settings, context)?;
+        // Loading can fall back to defaults. Only replace a recognised state file.
+        let existing = Self::read_existing(&state_path)?;
         let parent = state_path
             .parent()
             .context("State file has no parent directory")?;
+        fs::create_dir_all(parent)?;
         let mut staged = tempfile::NamedTempFile::new_in(parent)?;
-        if let Ok(metadata) = fs::metadata(&state_path) {
-            staged.as_file().set_permissions(metadata.permissions())?;
-        }
         serde_json::to_writer_pretty(&mut staged, self)?;
         staged.flush()?;
+        if let Some((_, permissions)) = existing.as_ref() {
+            staged.as_file().set_permissions(permissions.clone())?;
+        }
         staged.as_file().sync_all()?;
-        staged.persist(state_path)?;
+        if existing.is_some() {
+            staged.persist(state_path)?;
+        } else {
+            staged.persist_noclobber(state_path)?;
+        }
 
         Ok(())
     }
@@ -324,7 +334,7 @@ mod tests {
             ..Default::default()
         };
 
-        let state = AppState::load(&settings).unwrap();
+        let state = AppState::load(&settings, None).unwrap();
 
         assert!(!state.full_screen);
         assert_eq!(
@@ -354,8 +364,8 @@ mod tests {
             entries_list_percentage: 45,
         };
 
-        state.save(&settings).unwrap();
-        let loaded = AppState::load(&settings).unwrap();
+        state.save(&settings, None).unwrap();
+        let loaded = AppState::load(&settings, None).unwrap();
 
         assert!(loaded.full_screen);
         assert_eq!(loaded.entries_list_percentage(), 45);
@@ -373,6 +383,99 @@ mod tests {
         let state_path = AppState::get_persist_path(&settings).unwrap();
 
         assert_eq!(state_path, PathBuf::from("/tmp/custom-state/state.json"));
+    }
+
+    #[test]
+    fn invalid_state_survives_loading_and_saving_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = Settings {
+            app_state_dir: Some(dir.path().into()),
+            ..Default::default()
+        };
+        let path = dir.path().join("state.json");
+        let contents = br#"{"entries":[]}"#;
+        fs::write(&path, contents).unwrap();
+
+        assert!(AppState::load(&settings, None).is_err());
+        assert!(AppState::default().save(&settings, None).is_err());
+        assert_eq!(fs::read(path).unwrap(), contents);
+    }
+
+    #[cfg(feature = "file")]
+    #[test]
+    fn state_cannot_create_files_in_a_journal_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let entries = dir.path().join("entries");
+        let mut settings = Settings {
+            app_state_dir: Some(entries.join("subdir")),
+            ..Default::default()
+        };
+        settings.file_backend.directory = Some(entries.clone());
+
+        assert!(AppState::load(&settings, None).is_err());
+        assert!(AppState::default().save(&settings, None).is_err());
+        assert!(!entries.exists());
+    }
+
+    #[cfg(all(unix, feature = "json"))]
+    #[test]
+    fn state_save_rechecks_links_to_journal_storage_after_loading() {
+        use std::os::unix::fs::symlink;
+
+        let dir = tempfile::tempdir().unwrap();
+        let entries = dir.path().join("entries.json");
+        let mut settings = Settings {
+            app_state_dir: Some(dir.path().into()),
+            ..Default::default()
+        };
+        settings.json_backend.file_path = Some(entries.clone());
+        let state = AppState::load(&settings, None).unwrap();
+        let state_path = dir.path().join("state.json");
+        symlink("entries.json", &state_path).unwrap();
+        assert!(state.save(&settings, None).is_err());
+        assert!(!entries.exists());
+
+        fs::write(&entries, "[]").unwrap();
+        assert!(state.save(&settings, None).is_err());
+        assert_eq!(fs::read(&entries).unwrap(), b"[]");
+        assert!(state_path.is_symlink());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn state_links_to_protection_files_are_rejected_before_creation() {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = Settings {
+            app_state_dir: Some(dir.path().into()),
+            ..Default::default()
+        };
+        let header = dir.path().join("entries.myna-lock.json");
+        std::os::unix::fs::symlink(&header, dir.path().join("state.json")).unwrap();
+        assert!(AppState::default().save(&settings, None).is_err());
+        assert!(!header.exists());
+    }
+
+    #[cfg(all(unix, feature = "json"))]
+    #[test]
+    fn state_rejects_missing_journal_targets_and_hard_link_aliases() {
+        let dir = tempfile::tempdir().unwrap();
+        let journal = dir.path().join("entries.json");
+        let state = dir.path().join("state.json");
+        let mut settings = Settings {
+            app_state_dir: Some(dir.path().into()),
+            ..Default::default()
+        };
+        settings.json_backend.file_path = Some(journal.clone());
+        std::os::unix::fs::symlink("state.json", &journal).unwrap();
+        assert!(AppState::default().save(&settings, None).is_err());
+        assert!(!state.exists());
+
+        fs::remove_file(&journal).unwrap();
+        fs::write(&journal, "[]").unwrap();
+        fs::hard_link(&journal, &state).unwrap();
+        let error = AppState::load(&settings, None).unwrap_err();
+        assert!(error.to_string().contains("app state destination"));
+        assert_eq!(fs::read(journal).unwrap(), b"[]");
     }
 
     #[test]
@@ -402,7 +505,7 @@ mod tests {
         use std::os::unix::fs::{PermissionsExt, symlink};
         let dir = tempfile::tempdir().unwrap();
         let target = dir.path().join("actual.json");
-        fs::write(&target, "{}").unwrap();
+        fs::write(&target, serde_json::to_vec(&AppState::default()).unwrap()).unwrap();
         fs::set_permissions(&target, fs::Permissions::from_mode(0o640)).unwrap();
         symlink(&target, dir.path().join("state.json")).unwrap();
         let settings = Settings {
@@ -411,7 +514,7 @@ mod tests {
         };
         let mut state = AppState::default();
         state.set_entries_list_percentage(45);
-        state.save(&settings).unwrap();
+        state.save(&settings, None).unwrap();
         assert!(
             fs::symlink_metadata(dir.path().join("state.json"))
                 .unwrap()
@@ -423,7 +526,9 @@ mod tests {
             0o640
         );
         assert_eq!(
-            AppState::load(&settings).unwrap().entries_list_percentage(),
+            AppState::load(&settings, None)
+                .unwrap()
+                .entries_list_percentage(),
             45
         );
     }
@@ -454,7 +559,7 @@ mod tests {
             let mut state = AppState::default();
             state.set_entries_list_percentage(45);
 
-            state.save(&settings).unwrap();
+            state.save(&settings, None).unwrap();
 
             assert!(target.is_file());
             assert!(fs::symlink_metadata(&state_path).unwrap().is_symlink());
@@ -469,7 +574,9 @@ mod tests {
                 );
             }
             assert_eq!(
-                AppState::load(&settings).unwrap().entries_list_percentage(),
+                AppState::load(&settings, None)
+                    .unwrap()
+                    .entries_list_percentage(),
                 45
             );
         }
@@ -490,7 +597,7 @@ mod tests {
             ..Default::default()
         };
 
-        let error = AppState::default().save(&settings).unwrap_err();
+        let error = AppState::default().save(&settings, None).unwrap_err();
 
         assert!(error.to_string().contains("Too many symbolic links"));
         assert_eq!(
@@ -514,7 +621,7 @@ mod tests {
             app_state_dir: Some(dir.path().into()),
             ..Default::default()
         };
-        assert!(AppState::default().save(&settings).is_err());
+        assert!(AppState::default().save(&settings, None).is_err());
         assert_eq!(
             fs::read_to_string(target.join("keep")).unwrap(),
             "untouched"

@@ -1230,9 +1230,67 @@ async fn removing_imported_protection_preserves_literal_backslashes_and_line_bre
     assert_eq!(provider.load_all_entries().await.unwrap(), vec![original]);
 }
 
+const TIMED_JOURNAL: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VJOURNAL\r\nUID:timed-journal\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;TZID=Europe/Berlin:20250102T090000\r\nSUMMARY;LANGUAGE=en:Title\r\nDESCRIPTION;LANGUAGE=en:Body\r\nDESCRIPTION;LANGUAGE=de:Zweiter Absatz\r\nCATEGORIES;LANGUAGE=en:one,two\r\nPRIORITY:0\r\nRRULE:FREQ=DAILY;COUNT=3\r\nEND:VJOURNAL\r\nEND:VCALENDAR\r\n";
+
+fn assert_preserved_properties(before: &Component, restored: &Component, changed: Option<&str>) {
+    for property in [
+        "SUMMARY",
+        "DTSTART",
+        "CATEGORIES",
+        "PRIORITY",
+        "RRULE",
+        "DESCRIPTION",
+    ] {
+        if changed == Some(property) {
+            continue;
+        }
+        let values = |component: &Component| {
+            component
+                .get_all(property)
+                .iter()
+                .map(|value| {
+                    (
+                        value.raw_value.clone(),
+                        value.params.clone(),
+                        value.prop_group.clone(),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(values(restored), values(before), "{property}");
+    }
+}
+
+#[tokio::test]
+async fn ordinary_updates_preserve_unchanged_native_calendar_properties() {
+    let before = parse_component(TIMED_JOURNAL)
+        .unwrap()
+        .subcomponents
+        .remove(0);
+    for property in ["PRIORITY", "SUMMARY"] {
+        let dir = TempDir::new().unwrap();
+        let path = write_calendar(&dir, TIMED_JOURNAL).await;
+        let mut provider = create_provider(&dir);
+        let mut entry = provider.load_all_entries().await.unwrap().remove(0);
+        if property == "PRIORITY" {
+            entry.priority = Some(5);
+            provider.assign_priority_to_entries(5).await.unwrap();
+        } else {
+            entry.title = "New title".into();
+            provider.update_entry(entry.clone()).await.unwrap();
+        }
+        let after = parse_component(&tokio::fs::read_to_string(path).await.unwrap())
+            .unwrap()
+            .subcomponents
+            .remove(0);
+        assert_preserved_properties(&before, &after, Some(property));
+        assert_eq!(provider.load_all_entries().await.unwrap(), vec![entry]);
+    }
+}
+
 #[tokio::test]
 async fn removing_protection_preserves_unchanged_native_properties_and_applies_edits() {
-    let native = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VJOURNAL\r\nUID:timed-journal\r\nDTSTAMP:20250101T000000Z\r\nDTSTART;TZID=Europe/Berlin:20250102T090000\r\nSUMMARY;LANGUAGE=en:Title\r\nDESCRIPTION;LANGUAGE=en:Body\r\nDESCRIPTION;LANGUAGE=de:Zweiter Absatz\r\nCATEGORIES;LANGUAGE=en:one,two\r\nPRIORITY:0\r\nRRULE:FREQ=DAILY;COUNT=3\r\nEND:VJOURNAL\r\nEND:VCALENDAR\r\n";
+    let native = TIMED_JOURNAL;
     let before = parse_component(native).unwrap().subcomponents.remove(0);
     for edit in [false, true] {
         let dir = TempDir::new().unwrap();
@@ -1259,32 +1317,7 @@ async fn removing_protection_preserves_unchanged_native_properties_and_applies_e
             .unwrap()
             .subcomponents
             .remove(0);
-        for property in [
-            "SUMMARY",
-            "DTSTART",
-            "CATEGORIES",
-            "PRIORITY",
-            "RRULE",
-            "DESCRIPTION",
-        ] {
-            if edit && property == "DESCRIPTION" {
-                continue;
-            }
-            let values = |component: &Component| {
-                component
-                    .get_all(property)
-                    .iter()
-                    .map(|value| {
-                        (
-                            value.raw_value.clone(),
-                            value.params.clone(),
-                            value.prop_group.clone(),
-                        )
-                    })
-                    .collect::<Vec<_>>()
-            };
-            assert_eq!(values(&restored), values(&before), "{property}");
-        }
+        assert_preserved_properties(&before, &restored, edit.then_some("DESCRIPTION"));
         assert_eq!(provider.load_all_entries().await.unwrap(), vec![entry]);
     }
 }

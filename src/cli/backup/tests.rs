@@ -124,6 +124,89 @@ fn file_backends() -> Vec<BackendType> {
     ]
 }
 
+fn all_backends() -> Vec<BackendType> {
+    let backends = file_backends();
+    #[cfg(feature = "sqlite")]
+    let backends = [backends, vec![BackendType::Sqlite]].concat();
+    backends
+}
+
+#[tokio::test]
+async fn protected_snapshots_require_both_halves_and_a_matching_marker() {
+    use backend::{DataProvider, journal::JournalProvider};
+
+    for backend in all_backends() {
+        let fixture = Fixture::new(backend);
+        let storage = crate::journal_storage::backend(&fixture.settings).unwrap();
+        let mut provider = JournalProvider::open(storage.clone()).await.unwrap();
+        provider
+            .enable_journal_protection("backup password".to_owned().into(), None)
+            .await
+            .unwrap();
+        drop(provider);
+
+        let header = storage.header_path();
+        let original = fs::read(&header).unwrap();
+        let missing = fixture.root.path().join("temporarily-moved");
+        for path in [storage.path(), &header] {
+            fs::rename(path, &missing).unwrap();
+            let error = create(&fixture.settings, Some(&fixture.config), &fixture.backup())
+                .await
+                .unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("Protected journal data is missing"),
+                "{error:#}"
+            );
+            assert!(!fixture.backup().exists());
+            fs::rename(&missing, path).unwrap();
+        }
+
+        let mut mismatched: serde_json::Value = serde_json::from_slice(&original).unwrap();
+        mismatched["identity"] = age::pq::Identity::generate().to_public().to_string().into();
+        fs::write(&header, serde_json::to_vec(&mismatched).unwrap()).unwrap();
+        let error = create(&fixture.settings, Some(&fixture.config), &fixture.backup())
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("marker matching"), "{error:#}");
+        assert!(!fixture.backup().exists());
+        fs::write(&header, &original).unwrap();
+        create(&fixture.settings, Some(&fixture.config), &fixture.backup())
+            .await
+            .unwrap();
+
+        // Older backups could have a consistent manifest with either half missing.
+        let manifest_path = fixture.backup().join(MANIFEST);
+        let bytes = fs::read(&manifest_path).unwrap();
+        let data = data_relative(backend);
+        for relative in [data.to_owned(), format!("{data}.myna-lock.json")] {
+            let mut manifest: Manifest = serde_json::from_slice(&bytes).unwrap();
+            manifest
+                .files
+                .retain(|file, _| !Path::new(file).starts_with(&relative));
+            manifest
+                .directories
+                .retain(|dir| !Path::new(dir).starts_with(&relative));
+            fs::write(&manifest_path, manifest.encode().unwrap()).unwrap();
+            let path = fixture.backup().join(relative);
+            fs::rename(&path, &missing).unwrap();
+            let error = restore(&fixture.backup(), &fixture.restored())
+                .await
+                .unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("Protected journal data is missing"),
+                "{error:#}"
+            );
+            assert!(!fixture.restored().exists());
+            fs::rename(&missing, path).unwrap();
+        }
+        assert_eq!(fs::read(header).unwrap(), original);
+    }
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn protected_backup_rejects_final_symlinks_but_keeps_parent_aliases_with_the_key() {
@@ -145,16 +228,7 @@ async fn protected_backup_rejects_final_symlinks_but_keeps_parent_aliases_with_t
         }
     }
 
-    for backend in [
-        #[cfg(feature = "json")]
-        BackendType::Json,
-        #[cfg(feature = "sqlite")]
-        BackendType::Sqlite,
-        #[cfg(feature = "file")]
-        BackendType::File,
-        #[cfg(feature = "vjournal")]
-        BackendType::Vjournal,
-    ] {
+    for backend in all_backends() {
         let fixture = Fixture::new(backend);
         let storage = crate::journal_storage::backend(&fixture.settings).unwrap();
         let mut provider = JournalProvider::open(storage.clone()).await.unwrap();
@@ -201,7 +275,9 @@ async fn protected_backup_rejects_final_symlinks_but_keeps_parent_aliases_with_t
         create(&aliased_settings, Some(&fixture.config), &fixture.backup())
             .await
             .unwrap();
-        restore(&fixture.backup(), &fixture.restored()).unwrap();
+        restore(&fixture.backup(), &fixture.restored())
+            .await
+            .unwrap();
         let restored_settings = Settings::new(Some(fixture.restored().join("config")))
             .await
             .unwrap();
@@ -227,7 +303,9 @@ async fn native_backups_restore_ciphertext_metadata_themes_and_independent_paths
             .await
             .unwrap();
         assert!(inventory_source(&source).unwrap().same_contents(&before));
-        restore(&fixture.backup(), &fixture.restored()).unwrap();
+        restore(&fixture.backup(), &fixture.restored())
+            .await
+            .unwrap();
         let restored = Source {
             path: fixture.restored().join(&source.destination),
             ..source
@@ -283,7 +361,9 @@ async fn backup_of_an_unused_store_does_not_create_source_data() {
         .unwrap();
     assert!(!source.exists());
     assert!(!source.parent().unwrap().exists());
-    restore(&fixture.backup(), &fixture.restored()).unwrap();
+    restore(&fixture.backup(), &fixture.restored())
+        .await
+        .unwrap();
 }
 
 #[tokio::test]
@@ -314,12 +394,12 @@ async fn backup_and_restore_refuse_existing_destinations_and_source_subdirectori
     create(&fixture.settings, Some(&fixture.config), &other)
         .await
         .unwrap();
-    assert!(restore(&other, &fixture.backup()).is_err());
+    assert!(restore(&other, &fixture.backup()).await.is_err());
     assert_eq!(
         fs::read_to_string(fixture.backup().join("keep")).unwrap(),
         "existing"
     );
-    assert!(restore(&other, &other.join("restored")).is_err());
+    assert!(restore(&other, &other.join("restored")).await.is_err());
 }
 
 #[tokio::test]
@@ -362,7 +442,9 @@ async fn restore_rejects_tampering_extra_files_and_traversal_before_creating_des
             }
         }
         assert!(
-            restore(&fixture.backup(), &fixture.restored()).is_err(),
+            restore(&fixture.backup(), &fixture.restored())
+                .await
+                .is_err(),
             "{mutation}"
         );
         assert!(!fixture.restored().exists());
@@ -392,7 +474,11 @@ async fn backup_and_restore_reject_descendant_symlinks() {
     let config = fixture.backup().join(CONFIG);
     fs::remove_file(&config).unwrap();
     symlink(fixture.config.join("config.toml"), &config).unwrap();
-    assert!(restore(&fixture.backup(), &fixture.restored()).is_err());
+    assert!(
+        restore(&fixture.backup(), &fixture.restored())
+            .await
+            .is_err()
+    );
     assert!(!fixture.restored().exists());
 }
 
@@ -404,7 +490,9 @@ async fn backup_and_restore_create_only_private_files_and_directories() {
     create(&fixture.settings, Some(&fixture.config), &fixture.backup())
         .await
         .unwrap();
-    restore(&fixture.backup(), &fixture.restored()).unwrap();
+    restore(&fixture.backup(), &fixture.restored())
+        .await
+        .unwrap();
     for root in [fixture.backup(), fixture.restored()] {
         let inventory = inventory_tree(&root, false).unwrap();
         for relative in inventory.files.keys() {
@@ -480,7 +568,9 @@ async fn sqlite_backup_includes_committed_wal_records_and_native_metadata() {
     create(&fixture.settings, Some(&fixture.config), &fixture.backup())
         .await
         .unwrap();
-    restore(&fixture.backup(), &fixture.restored()).unwrap();
+    restore(&fixture.backup(), &fixture.restored())
+        .await
+        .unwrap();
     let mut restored = SqliteConnection::connect_with(
         &SqliteConnectOptions::new()
             .filename(fixture.restored().join("data/entries.db"))
