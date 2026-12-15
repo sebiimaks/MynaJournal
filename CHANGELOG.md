@@ -4,14 +4,30 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
-- Clarify the entry deletion confirmation to refer to the selected journal entry
-- Show the app version beneath the opening journal selector, with the version number highlighted like its command keys
-- Prevent redo from editing or deleting a replacement entry and keep unrelated redo actions available
-- Check layout and log destinations against journal storage, including saved paths when a launch override is used
-- Preserve untouched VJOURNAL properties on ordinary edits and refuse JSON writes that would discard unknown entry fields
-- Check protected journal components before completing a backup or restore, and verify recovery files before resuming interrupted cleanup
-- Make `q` leave multi-select even when details are hidden
-- Replace five withdrawn crate versions, check for withdrawals weekly and renew the two scoped dependency exceptions to 31 March 2027
+## 0.26.2 - 2026-12-15
+
+**Recommended for SQLite and JSON users.** This release fixes a redo bug that
+could overwrite or delete a new entry after another entry was deleted.
+
+- Keep redo actions for unrelated entries and discard obsolete actions after a successful edit or deletion.
+- Prevent layout saves and log rotation from overwriting journals, including when a launch uses a different storage path. Protect pending import files too.
+- Preserve unchanged calendar properties, including start times, time zones and multilingual descriptions, when editing VJOURNAL entries.
+- Keep JSON journals with unknown entry fields readable and refuse saves that would drop those fields.
+- Check protected journals for missing or inconsistent components during backup and restore. Verify recovery files before resuming interrupted cleanup.
+- Show the version beneath the journal selector and clarify that the deletion prompt refers to the selected entry.
+- Make `q` leave multi-select even when details are hidden.
+- Replace five withdrawn crate versions, add weekly checks and renew the two scoped dependency exceptions to 31 March 2027.
+
+### Upgrading
+
+Close MynaJournal before upgrading. With Homebrew, run `brew update` followed by
+`brew upgrade sebiimaks/tap/myna-journal`. On Debian, install the package for
+your architecture, for example `sudo apt install ./myna-journal_0.26.2-1_amd64.deb`.
+
+Existing journals need no conversion. If an encryption change is interrupted,
+reopen with 0.26.2 or newer to resume cleanup. If recovery cannot verify a file,
+keep all remaining files together for manual inspection. See the
+[recovery guide](https://github.com/sebiimaks/MynaJournal/blob/v0.26.2/JOURNAL-LOCKING.md#upgrading-older-encrypted-journals).
 
 ## 0.26.1 - 2026-12-12
 
