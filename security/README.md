@@ -1,7 +1,13 @@
 # Dependency security checks
 
-The `Dependency security` workflow checks the locked dependency graph against the
-current RustSec database on pull requests, main pushes, manual runs and weekly.
+The `Dependency security` workflow checks the locked dependency graph against
+the current RustSec database weekly and on demand. It also runs on pull requests
+and pushes to `main` that change Cargo manifests, lockfiles, Cargo configuration,
+vendored dependencies, advisory exceptions, audit scripts or the workflow itself.
+CI verifies the SHA-256 digest of the pinned RustSec binary before extracting it.
+When updating `cargo-audit`, update both the version and digest in
+[`security.yml`](../.github/workflows/security.yml).
+
 Weekly and manual runs also check every locked crates.io version against the
 [live sparse index](https://doc.rust-lang.org/cargo/reference/registry-index.html#index-files),
 including dependencies for optional features and other platforms. These checks

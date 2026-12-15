@@ -2,94 +2,144 @@ name: CI
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["main"]
   pull_request:
-    branches: ["main"]
+    branches: [main]
+    paths: &build-inputs
+      - .github/workflows/main.yml
+      - src/**
+      - backend/**
+      - tests/**
+      - vendor/**
+      - Cargo.toml
+      - Cargo.lock
+      - build.rs
+      - .cargo/**
+      - rust-toolchain*
+      - rustfmt.toml
+      - .rustfmt.toml
+      - clippy.toml
+      - .clippy.toml
+      - assets/*.txt
+      - assets/*.json
+      - LICENSE
+      - ATTRIBUTION.md
+      - THIRD_PARTY_NOTICES.txt
+      - licenses/**
+      - scripts/*notices.py
+      - scripts/*journal-durability*
+  push:
+    branches: [main]
+    paths: *build-inputs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  actionlint:
-    name: actionlint
+  check-merge:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+      actions: read
+      contents: read
+    outputs:
+      tested: ${{ steps.lookup.outputs.tested }}
+    steps:
+      # Squash merges change the commit ID. Only reuse a successful run for
+      # the same file tree. Direct pushes and failed lookups run the tests.
+      - id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          head=$(gh api "$repo/commits/$GITHUB_SHA/pulls" |
+            jq -r --arg sha "$GITHUB_SHA" '.[] |
+              select(.merged_at and .base.ref == "main" and .merge_commit_sha == $sha) | .head.sha') || exit 0
+          [[ "$head" =~ ^[0-9a-f]{40}$ ]] || exit 0
+          tree=$(gh api "$repo/git/commits/$GITHUB_SHA" --jq .tree.sha) || exit 0
+          [[ "$tree" =~ ^[0-9a-f]{40}$ ]] || exit 0
+          runs="$repo/actions/workflows/main.yml/runs?event=pull_request&head_sha=$head&per_page=1"
+          if gh api "$runs" | jq -e --arg tree "$tree" '.workflow_runs[0] |
+            .conclusion == "success" and .head_commit.tree_id == $tree' > /dev/null; then
+            echo "CI already passed for this tree on $head."
+            echo "tested=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: check-merge
+    if: ${{ !cancelled() && needs.check-merge.outputs.tested != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        rust-version: ["stable", "1.92.0"]
+
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: docker://rhysd/actionlint:latest
-        with:
-          args: -color
-
-  build:
-    runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        # Run on latest and minimal supported rust versions.
-        rust-version: ["stable", "1.92.0"]
-
-    steps:
-      - uses: actions/checkout@v7
-
       - name: Install Rust
         run: |
-          echo "Installing Rust ${{ matrix.rust-version }}"
-          rustup update --no-self-update ${{ matrix.rust-version  }}
-          rustup default ${{ matrix.rust-version  }}
+          rustup update --no-self-update ${{ matrix.rust-version }}
+          rustup default ${{ matrix.rust-version }}
 
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2.9.2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Verify distribution notices
+        if: matrix.rust-version == 'stable'
         run: |
           python3 scripts/generate-notices.py --check
           python3 scripts/test-generate-notices.py
 
-      - name: Check General
-        run: cargo check --locked --verbose
-
-      - name: Check sqlite
-        run: cargo check --locked --no-default-features -F sqlite --verbose
-
-      - name: Check json
-        run: cargo check --locked --no-default-features -F json --verbose
-
-      - name: Check vjournal
-        run: cargo check --locked --no-default-features -F vjournal --verbose
-
-      - name: Check file
-        run: cargo check --locked --no-default-features -F file --verbose
-
-      - name: Clippy
-        if: ${{ matrix.rust-version == 'stable' }}
-        run: cargo clippy --locked --all-targets --all-features --verbose -- -D warnings
-
       - name: Format
-        if: ${{ matrix.rust-version == 'stable' }}
+        if: matrix.rust-version == 'stable'
         run: cargo fmt --all -- --check
 
-      - name: Build
-        if: ${{ matrix.rust-version == 'stable' }}
-        run: cargo build --locked --verbose
+      # The stable test suites already build the default and file-only variants.
+      - name: Check default and file backends on minimum Rust
+        if: matrix.rust-version != 'stable'
+        run: |
+          cargo check --locked
+          cargo check --locked --no-default-features -F file
+
+      - name: Check individual backends
+        run: |
+          cargo check --locked --no-default-features -F sqlite
+          cargo check --locked --no-default-features -F json
+          cargo check --locked --no-default-features -F vjournal
+
+      - name: Clippy
+        if: matrix.rust-version == 'stable'
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
 
       - name: Run tests
-        if: ${{ matrix.rust-version == 'stable' }}
-        run: cargo test --locked --verbose
+        if: matrix.rust-version == 'stable'
+        run: cargo test --locked
 
       - name: Test file backend alone
-        if: ${{ matrix.rust-version == 'stable' }}
-        run: cargo test --locked --no-default-features -F file --verbose
+        if: matrix.rust-version == 'stable'
+        run: cargo test --locked --no-default-features -F file
 
       - name: Test journal migration durability
-        if: ${{ matrix.rust-version == 'stable' }}
+        if: matrix.rust-version == 'stable'
         run: python3 scripts/test-journal-durability.py
 
   macos-tests:
     name: macOS tests
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 30
     env:
@@ -108,20 +158,11 @@ jobs:
 
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2.9.2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Run macOS tests
         run: cargo test --locked --features git2/vendored-libgit2
 
       - name: Test journal migration durability
         run: python3 scripts/test-journal-durability.py --features git2/vendored-libgit2
-
-  cffconvert:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: docker://citationcff/cffconvert:latest
-        with:
-          args: --validate

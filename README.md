@@ -1,7 +1,6 @@
 # MynaJournal
 
 [![CI](https://github.com/sebiimaks/MynaJournal/actions/workflows/main.yml/badge.svg)](https://github.com/sebiimaks/MynaJournal/actions/workflows/main.yml)
-[![Debian packages](https://github.com/sebiimaks/MynaJournal/actions/workflows/deb.yml/badge.svg)](https://github.com/sebiimaks/MynaJournal/actions/workflows/deb.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 MynaJournal is a terminal journal and notes app. Write with the built-in editor or
@@ -146,9 +145,10 @@ To update, download and install the next release's matching package in the same
 way. This project does not provide an APT repository, so `apt update` and
 `apt upgrade` alone will not discover new GitHub releases.
 
-Development `.deb` builds are also available as artifacts of successful
-[Debian workflow runs](https://github.com/sebiimaks/MynaJournal/actions/workflows/deb.yml).
-Those artifacts expire after 30 days; tagged releases provide the release downloads.
+Maintainers can build development packages for both architectures by running
+the [Debian workflow](https://github.com/sebiimaks/MynaJournal/actions/workflows/deb.yml)
+manually. These artifacts expire after seven days. Tagged releases publish
+the packages separately on the Releases page.
 
 ## Upgrading from tjournal
 
@@ -475,9 +475,16 @@ For development, the main checks are `cargo test --locked`,
 `cargo fmt --all -- --check`. Python 3.11 or newer runs the offline license check:
 `python3 scripts/generate-notices.py --check`. See [license maintenance](licenses/README.md)
 before distributing builds with changed dependencies or toolchains.
-CI also checks RustSec advisories on pull requests, pushes and a weekly schedule.
-See [dependency security checks](security/README.md) for the local command and
-the narrowly scoped, expiring exceptions that still require upstream fixes.
+
+Changes to build inputs run Linux checks on stable Rust and Rust 1.92.0.
+After a merge, CI skips the Rust builds if the same files passed on the pull
+request. Direct pushes to `main` still run the checks. To test macOS before
+release, run [CI](https://github.com/sebiimaks/MynaJournal/actions/workflows/main.yml)
+manually. Tagged releases test macOS and build both Debian packages.
+
+CI checks RustSec advisories when dependency or audit inputs change, weekly
+and on demand. See [dependency security checks](security/README.md) for the
+local command and the expiring exceptions that still require upstream fixes.
 
 ## Contributions and attribution
 
