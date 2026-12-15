@@ -86,7 +86,7 @@ pub fn checked_auxiliary_path(
             destination != path
                 && !(directory && is_within_directory(&destination, &path))
                 && !alias,
-            "Choose a {purpose} destination outside journal storage, protection files and configuration"
+            "The {purpose} destination must be separate from journal storage, protection files and configuration"
         );
     }
     Ok(destination)
